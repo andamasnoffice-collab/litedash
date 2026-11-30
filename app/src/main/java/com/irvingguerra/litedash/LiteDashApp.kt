@@ -86,6 +86,13 @@ class LiteDashApp : Application() {
         music.moving = { (bus.value(Signal.SPEED) ?: Float.MAX_VALUE) > MOVING_KMH }
         music.speedUnknown = { bus.value(Signal.SPEED) == null }
         val cars = CarRepository(this, BuildConfig.CATALOG_URL)
+        // GPS segments accepted by TripRepository are persisted into the cumulative odometer.
+        // The repository is held by the callback and survives screen changes and app restarts.
+        val odometer = OdometerRepository(this)
+        val trip = TripRepository(this, bus).apply {
+            keepsHistory = { prefs.tripHistory }
+            onAcceptedGpsDistance = odometer::addGpsDistance
+        }
         val layouts = DashboardStore(this)
         // Instalación nueva: la primera página con el acomodo del Diseño de fábrica (quien actualiza sigue igual).
         if (prefs.freshInstall && layouts.template(0) == null) layouts.setTemplate(0, FACTORY_DESIGN.template)
@@ -99,7 +106,7 @@ class LiteDashApp : Application() {
             cars = cars,
             updates = appUpdates(this),
             weather = WeatherRepository(this, prefs),
-            trip = TripRepository(this, bus).apply { keepsHistory = { prefs.tripHistory } },
+            trip = trip,
             reminders = ReminderRepository(this),
             wheel = WheelKeys(this, prefs),
             stats = Stats(this) { prefs.stats },
