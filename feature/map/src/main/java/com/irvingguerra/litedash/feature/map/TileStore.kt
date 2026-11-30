@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Las teselas del mapa de [source]: memoria (LRU por bytes que siempre cabe lo que se ve), disco
- * (`filesDir/<carpeta>`, ~25 MB por estilo) y red, siguiendo la política de uso de OpenFreeMap
+ * persistente (`filesDir/<carpeta>`, sin recorte automático de teselas) y red, siguiendo la política de uso de OpenFreeMap
  * (como la de operations.osmfoundation.org/policies/tiles): User-Agent propio, caché
  * según Cache-Control/Expires con revalidación (ETag/If-Modified-Since), a lo más [MAX_DOWNLOADS]
  * descargas a la vez, solo lo que se ve (lo último que se pidió va primero) y parar si nos bloquean.
@@ -417,20 +417,13 @@ class TileStore(context: Context, private val userAgent: String, val source: Til
     }
 
     /**
-     * Recorta la caché en disco a [DISK_MAX] borrando las teselas que hace más que no se usan. Al
-     * reanudar, a lo más una vez por hora (recorrer miles de archivos cada vez que se ve el mapa no vale).
+     * La caché de teselas es persistente: nunca se borran teselas automáticamente por tamaño o antigüedad.
+     * Solo se limpian archivos temporales antiguos que quedaron incompletos tras una interrupción.
      */
     private fun trim(force: Boolean) {
         val now = System.currentTimeMillis()
-        synchronized(lastTrim) {
-            if (!force && now - (lastTrim[source.folder] ?: 0L) < TRIM_INTERVAL_MS) return
-            lastTrim[source.folder] = now
-        }
-        // Sin los temporales: alguno se puede estar escribiendo en este momento; los de hace rato los dejó un apagón.
-        dir.listFiles { f -> f.name.endsWith(".tmp") && now - f.lastModified() > STALE_TEMP_MS }?.forEach { it.delete() }
-        val files = dir.listFiles { f -> f.isFile && f.name != "tilejson" && !f.name.endsWith(".tmp") } ?: return
-        val names = tilesToTrim(files.map { CachedTile(it.name, it.length(), it.lastModified()) }, DISK_MAX, DISK_TARGET)
-        for (name in names) File(dir, name).delete()
+        dir.listFiles { f -> f.name.endsWith(".tmp") && now - f.lastModified() > STALE_TEMP_MS }
+            ?.forEach { it.delete() }
     }
 
     companion object {
@@ -517,12 +510,6 @@ class TileStore(context: Context, private val userAgent: String, val source: Til
         private const val BLOCKED_MS = 3_600_000L
         private const val EMPTY_MS = 86_400_000L
         private const val TRIM_EVERY = 100
-        private const val TRIM_INTERVAL_MS = 3_600_000L
-        // Por carpeta de caché (map_vector): no pasa de ~25 MB.
-        private const val DISK_MAX = 25L * 1024 * 1024
-        private const val DISK_TARGET = 20L * 1024 * 1024
-        /** Último recorte por carpeta (los almacenes se recrean al cambiar de estilo). */
-        private val lastTrim = HashMap<String, Long>()
     }
 }
 
