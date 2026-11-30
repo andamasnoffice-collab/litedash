@@ -65,6 +65,12 @@ internal const val TRIP_IDLE_MS = 3 * 3_600_000L
 
 /** Cada cuánto se anota en disco el viaje en curso. */
 private const val TRIP_KEEP_MS = 60_000L
+/** Maximum gap between GPS fixes accepted for cumulative odometer distance. */
+private const val MAX_ODOMETER_GPS_GAP_MS = 30_000L
+
+/** Reject GPS distance segments whose implied speed is implausible for a road vehicle. */
+private const val MIN_ODOMETER_GPS_SPEED_KMH = 3.0
+private const val MAX_ODOMETER_GPS_SPEED_KMH = 180.0
 
 /** Más lento que esto (km/h) entre dos puntos es estar parado: ese rato no cuenta para el tiempo ni el promedio. */
 private const val MOVING_KMH = 3.0
@@ -119,6 +125,11 @@ internal fun LocationManager.newestLastKnown(providers: List<String>): Location?
 class TripRepository(private val context: Context, private val bus: VehicleBus) {
     /** km/h del GPS; null = sin señal todavía. Las piezas leen la velocidad del bus (el OBD gana). */
     private var speedKmh: Float? = null
+    /**
+     * Receives each accepted GPS distance segment once. The owner may connect this to the
+     * persistent odometer; a missing callback leaves trip tracking unchanged.
+     */
+    var onAcceptedGpsDistance: ((Double) -> Unit)? = null
     var bearing by mutableStateOf<Float?>(null)
         private set
     /** La última posición (la lee el mapa); se queda aunque el GPS se apague. */
@@ -301,9 +312,22 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         if ((speedKmh ?: 0f) > 3f) heading(l)?.let { bearing = it }
         // Solo puntos buenos y en movimiento: parado, el GPS "camina" solo unos metros.
         if (l.accuracy <= 30f && (speedKmh ?: 0f) > 3f) {
+            val previous = last
+            val segmentMeters = previous?.distanceTo(l)?.toDouble()
+            val elapsedMs = previous?.let { l.time - it.time }
+            // Odometer segments must be consecutive, recent and physically plausible. A long GPS
+            // outage, duplicate fix or position jump is skipped rather than added to total mileage.
+            if (segmentMeters != null && segmentMeters.isFinite() && segmentMeters > 0.0 &&
+                elapsedMs != null && elapsedMs in 1L..MAX_ODOMETER_GPS_GAP_MS
+            ) {
+                val segmentKmh = segmentMeters / elapsedMs * 3_600.0
+                if (segmentKmh in MIN_ODOMETER_GPS_SPEED_KMH..MAX_ODOMETER_GPS_SPEED_KMH) {
+                    runCatching { onAcceptedGpsDistance?.invoke(segmentMeters / 1_000.0) }
+                }
+            }
             // El de antes ya había terminado (horas sin avanzar): este punto empieza otro y aquel se guarda.
             if (leg.over(now)) close(leg)
-            leg = leg.moved(now, last?.distanceTo(l)?.toDouble() ?: 0.0)
+            leg = leg.moved(now, segmentMeters ?: 0.0)
             last = l
             // El que va en curso se anota cada minuto: si la pantalla se apaga con el auto, no se pierde.
             if (now - keptAt >= TRIP_KEEP_MS) {
