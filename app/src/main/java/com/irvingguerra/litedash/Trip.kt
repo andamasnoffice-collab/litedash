@@ -131,6 +131,8 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
      * persistent odometer; a missing callback leaves trip tracking unchanged.
      */
     var onAcceptedGpsDistance: ((Double) -> Unit)? = null
+    /** GPS speed correction; also scales accepted GPS odometer segments proportionally. */
+    var gpsSpeedCorrectionKmh: () -> Int = { 0 }
     var bearing by mutableStateOf<Float?>(null)
         private set
     /** La última posición (la lee el mapa); se queda aunque el GPS se apague. */
@@ -309,7 +311,9 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         lastGpsAt = now
         position = l
         speedKmh = if (l.hasSpeed()) l.speed * 3.6f else null
-        bus.publish(Signal.SPEED, speedKmh, Source.GPS)
+        val correction = gpsSpeedCorrectionKmh().coerceIn(-8, 8).toFloat()
+        val correctedSpeed = speedKmh?.let { (it + correction).coerceAtLeast(0f) }
+        bus.publish(Signal.SPEED, correctedSpeed, Source.GPS)
         if ((speedKmh ?: 0f) > 3f) heading(l)?.let { bearing = it }
         // Solo puntos buenos y en movimiento: parado, el GPS "camina" solo unos metros.
         if (l.accuracy <= 30f && (speedKmh ?: 0f) > 3f) {
@@ -323,7 +327,8 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
             ) {
                 val segmentKmh = segmentMeters / elapsedMs * 3_600.0
                 if (segmentKmh in MIN_ODOMETER_GPS_SPEED_KMH..MAX_ODOMETER_GPS_SPEED_KMH) {
-                    runCatching { onAcceptedGpsDistance?.invoke(segmentMeters / 1_000.0) }
+                    val correctedSegmentMeters = segmentMeters * ((segmentKmh + correction).coerceAtLeast(0.0) / segmentKmh)
+                    runCatching { onAcceptedGpsDistance?.invoke(correctedSegmentMeters / 1_000.0) }
                 }
             }
             // El de antes ya había terminado (horas sin avanzar): este punto empieza otro y aquel se guarda.
