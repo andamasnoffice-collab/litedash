@@ -26,6 +26,14 @@ jobs:
       - name: Compilar, lint y pruebas
         run: ./gradlew assemblePlayDebug assembleGithubRelease :benchmark:assembleBenchmark lint test --console=plain
 
+      - name: Publicar APK como artifact descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: litedash-github-apk
+          path: app/build/outputs/apk/github/release/app-github-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Presupuesto de tamaño
         run: |
           apk=app/build/outputs/apk/github/release/app-github-release.apk
