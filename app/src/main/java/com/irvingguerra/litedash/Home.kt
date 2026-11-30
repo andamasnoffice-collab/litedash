@@ -2,7 +2,6 @@ package com.irvingguerra.litedash
 
 import android.content.Context
 import android.content.Intent
-import java.text.NumberFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -979,7 +978,6 @@ fun Home(d: Dependencies, revision: Int, homePressed: Int) {
                                         EngineAlertBanner(d, engineAlert)
                                         TiresAlertBanner(d, actions.onTires, tiresAlert)
                                         if (calm && !isShortScreen()) ReminderBanner(d.reminders)
-                                        if (calm && !isShortScreen()) OdometerServiceBanner(d.odometer)
                                         if (calm) d.updates?.Banner(onOpen = { openAbout(); panel = Panel.Updates })
                                         val newModel = d.cars.outdated?.takeIf { it.id == car?.id }
                                         if (calm && car != null && newModel != null) CarUpdateNotice(d.cars, car, newModel)
@@ -1403,33 +1401,4 @@ private fun ExpandedLayer(from: Rect?, progress: () -> Float, content: @Composab
             .canvas()
             .blockTouches(),
     ) { CompositionLocalProvider(LocalCardLook provides globalLook(LocalCardLook.current)) { FitShort(SHORT_EXPANDED_HEIGHT, content) } }
-}
-
-/** Compact odometer and next-service summary on the home dashboard. */
-@Composable
-private fun OdometerServiceBanner(repo: OdometerRepository) {
-    val reading = repo.reading
-    val services = repo.services
-    val locale = currentLocale()
-    val source = when (reading.source) {
-        OdometerSource.MANUAL -> "Manual"
-        OdometerSource.GPS -> "GPS"
-        OdometerSource.OBD -> "OBD"
-    }
-    val message = if (!reading.initialized) {
-        "Odometer belum diatur · masukkan angka awal agar jarak GPS mulai dihitung"
-    } else {
-        val km = NumberFormat.getIntegerInstance(locale).format(reading.totalKm)
-        val next = services
-            .filter { it.nextDueKm != null || (it.lastServiceAt != null && it.intervalMonths != null) }
-            .minByOrNull { item ->
-                if (item.isDue(reading.totalKm)) -1.0
-                else (item.nextDueKm?.minus(reading.totalKm) ?: Double.MAX_VALUE).coerceAtLeast(0.0)
-            }
-        val serviceText = next?.let {
-            " · ${it.title}: ${it.dueDescription(reading.totalKm)}"
-        }.orEmpty()
-        "Odometer $km km · $source$serviceText"
-    }
-    Notice(message) {}
 }
