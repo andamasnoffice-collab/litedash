@@ -923,4 +923,6 @@
     <string name="bar_size_small">Compacta</string>
     <string name="bar_size_normal">Normal</string>
     <string name="bar_size_large">Grande</string>
+    <string name="tile_service">Servicio</string>
+    <string name="tile_service_help">Muestra el próximo mantenimiento y los kilómetros restantes</string>
 </resources>
