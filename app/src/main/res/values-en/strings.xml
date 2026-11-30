@@ -894,4 +894,6 @@
     <string name="bar_size_small">Compact</string>
     <string name="bar_size_normal">Normal</string>
     <string name="bar_size_large">Large</string>
+    <string name="tile_service">Service</string>
+    <string name="tile_service_help">Shows upcoming maintenance and remaining kilometres</string>
 </resources>
