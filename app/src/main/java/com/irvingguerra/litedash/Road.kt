@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +54,8 @@ import com.irvingguerra.litedash.feature.car.REAR_TURN
 import com.irvingguerra.litedash.feature.obd.ObdState
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Metros de carretera entre el inicio de una raya del carril y la siguiente. */
 private const val DASH_PERIOD_M = 12f
@@ -102,6 +105,23 @@ fun RoadView(
     // El GPS da la velocidad (si no hay OBD) para que las rayas avancen, y los datos del viaje.
     if (live && gps) KeepTripRunning(d.trip)
     val kmh = demoKmh ?: d.bus.watch(Signal.SPEED)
+    val context = LocalContext.current
+    val roadLocation = if (live && gps) d.trip.position else null
+    var streetName by remember { mutableStateOf<String?>(null) }
+    val roadLatKey = roadLocation?.latitude?.let { (it * 400).toInt() }
+    val roadLonKey = roadLocation?.longitude?.let { (it * 400).toInt() }
+    LaunchedEffect(roadLatKey, roadLonKey) {
+        val location = roadLocation
+        if (location != null) {
+            streetName = withContext(Dispatchers.IO) {
+                com.irvingguerra.litedash.feature.map.OnlineSearch.reverse(
+                    context, location.latitude, location.longitude,
+                )
+            }
+        } else {
+            streetName = null
+        }
+    }
 
     // Avance de las rayas en periodos (0..1) y de las líneas de velocidad: se leen solo al
     // dibujar, así la pieza no se recompone en cada cuadro. Solo corren en movimiento y,
@@ -185,6 +205,19 @@ fun RoadView(
                 }
             }
             RoadSpeed.HIDDEN -> Unit
+        }
+        // La calle actual pertenece a este widget Carretera, no al widget Mapa.
+        if (live && gps && roadLocation != null) {
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+                    .width(maxWidth * 0.58f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Label(
+                    streetName ?: "Buscando calle…",
+                    Typography.small, c.text.copy(alpha = 0.92f), maxLines = 1,
+                )
+            }
         }
         // Lo del viaje que se eligió, a la derecha.
         if (look.trip.isNotEmpty()) {
