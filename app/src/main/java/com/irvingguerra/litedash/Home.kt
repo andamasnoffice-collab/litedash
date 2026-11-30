@@ -366,6 +366,7 @@ fun TileContent(d: Dependencies, p: Tile, apps: List<App>, car: CarPackage?, rev
             onWorkshop = { actions.onPanel(Panel.Workshop) },
         )
         TileTypes.WORKSHOP -> HealthTile(d, showCar = p.flag(WidgetFlags.CAR)) { actions.onPanel(Panel.Workshop) }
+        TileTypes.SERVICE -> ServiceScheduleTile(d) { actions.onPanel(Panel.Workshop) }
         // Sin app de Android Auto / CarPlay: sus ajustes, para elegirla.
         TileTypes.PROJECTION -> ProjectionTile(d, apps) {
             openProjectionSettings()
