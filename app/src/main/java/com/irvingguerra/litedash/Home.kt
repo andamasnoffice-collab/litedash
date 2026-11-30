@@ -203,6 +203,7 @@ class Dependencies(
     val updates: AppUpdates?,
     val weather: WeatherRepository,
     val trip: TripRepository,
+    val odometer: OdometerRepository,
     val reminders: ReminderRepository,
     val wheel: WheelKeys,
     val stats: Stats,
