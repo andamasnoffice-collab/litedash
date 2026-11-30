@@ -824,6 +824,7 @@ fun Home(d: Dependencies, revision: Int, homePressed: Int) {
                     PageBackground.MAP -> MapBackdrop(
                         d, remember(d.dashboard.shown, d.dashboard.grid, board, rootSize) { mapFocus(d.dashboard, board, rootSize) },
                         covered = expandedCovers, guide = guideHomeNow() == GuideHome.BACKDROP, cardsH = guideCardsH,
+                        onSearch = { PlaceRequests.focus = true; openMapShortcut() },
                     )
                 }
                 // Sin apartarse del teclado: lo tapa (como pide adjustNothing) y quien escribe acomoda lo suyo arriba de él
