@@ -1053,7 +1053,7 @@ class MapPacks private constructor(private val app: Context) {
      * rodear. Fuera del hilo principal.
      */
     fun planRoute(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, headingDeg: Float? = null): RoutePlan {
-        // Primero coba rute online: hasilnya tidak bergantung pada peta atau jaringan jalan yang sudah diunduh.
+        // Prioritaskan rute online: hasilnya tidak bergantung pada peta atau jaringan jalan yang sudah diunduh.
         // Jika gagal/tidak ada internet, baru hitung dengan jaringan jalan lokal yang tersimpan.
         var onlineMiss: OnlineMiss? = null
         if (!onlineRouting) {
@@ -1082,7 +1082,7 @@ class MapPacks private constructor(private val app: Context) {
 
         // Fallback: jaringan jalan .ldm yang sudah terpasang. planLocal tidak mengunduh berkas rute.
         val local = planLocal(fromLat, fromLon, toLat, toLon, headingDeg)
-        return if (onlineMiss != null) local.missed(onlineMiss) else local
+        return onlineMiss?.let { local.missed(it) } ?: local
     }
 
     /** La ruta con lo bajado (ver [planRoute]). */
