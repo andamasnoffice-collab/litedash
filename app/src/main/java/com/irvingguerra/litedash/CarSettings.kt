@@ -144,6 +144,7 @@ internal fun CarSettings(d: Dependencies) {
     if (tab == 2) SettingsCard(stringResource(R.string.reminders), stringResource(R.string.reminders_help)) {
         ReminderSettings(d.reminders)
     }
+    if (tab == 2) OdometerServiceSettings(d.odometer)
 }
 
 /**
@@ -392,5 +393,102 @@ private fun CarPreview(e: CatalogEntry, cars: CarRepository, progress: Float?, f
                 Button(stringResource(R.string.cancel), onClose)
             }
         }
+    }
+}
+
+/** Odometer baseline/correction and editable universal service intervals. */
+@Composable
+private fun OdometerServiceSettings(repo: OdometerRepository) {
+    val c = LocalColors.current
+    val reading = repo.reading
+    var absoluteKm by remember { mutableStateOf(if (reading.initialized) reading.totalKm.toLong().toString() else "") }
+    var correctionKm by remember { mutableStateOf("") }
+    var serviceTitle by remember { mutableStateOf("") }
+    var serviceInterval by remember { mutableStateOf("") }
+    var serviceNote by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    SettingsCard(
+        "Odometer kendaraan",
+        "Masukkan angka odometer aktual saat pertama kali. Setelah itu jarak GPS yang tervalidasi akan ditambahkan otomatis dan disimpan di perangkat.",
+    ) {
+        Label(
+            if (reading.initialized) "Saat ini: ${reading.totalKm.toLong()} km · Sumber: ${reading.source.name}" else "Belum diatur",
+            Typography.subtitle,
+        )
+        TextInput(absoluteKm, { absoluteKm = it }, "Angka odometer saat ini (km)", Modifier.fillMaxWidth())
+        Button("Simpan odometer", {
+            val value = absoluteKm.trim().replace(",", ".").toDoubleOrNull()
+            if (value == null || !value.isFinite() || value < 0.0) error = "Masukkan angka odometer yang valid."
+            else runCatching { repo.setOdometer(value) }.onSuccess { error = null }.onFailure { error = it.message }
+        }, primary = true)
+        Label("Koreksi odometer (+/- km)", Typography.label, c.textMuted)
+        TextInput(correctionKm, { correctionKm = it }, "Contoh: 125 atau -35", Modifier.fillMaxWidth())
+        Button("Terapkan koreksi", {
+            val value = correctionKm.trim().replace(",", ".").toDoubleOrNull()
+            if (value == null || !value.isFinite() || value == 0.0) error = "Masukkan koreksi km positif atau negatif."
+            else runCatching { repo.correctBy(value, "Koreksi manual") }
+                .onSuccess { correctionKm = ""; error = null }
+                .onFailure { error = it.message }
+        }, enabled = reading.initialized)
+        error?.let { Label(it, Typography.small, c.danger) }
+        if (repo.corrections.isNotEmpty()) {
+            val last = repo.corrections.last()
+            Label("Koreksi terakhir: ${last.differenceKm.toLong()} km · ${last.note}", Typography.small, c.textMuted)
+        }
+    }
+
+    SettingsCard(
+        "Jadwal servis",
+        "Interval dapat disesuaikan dengan buku manual kendaraan. Tekan Catat servis setelah pekerjaan benar-benar dilakukan agar hitungan berikutnya dimulai dari odometer sekarang.",
+    ) {
+        for (item in repo.services) {
+            var interval by remember(item.id, item.intervalKm) {
+                mutableStateOf(item.intervalKm?.toLong()?.toString().orEmpty())
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Label(item.title, Typography.subtitle)
+                Label(
+                    "Interval: ${item.intervalKm?.toLong()?.let { "$it km" } ?: "belum diatur"}" +
+                        (item.intervalMonths?.let { " · $it bulan" } ?: "") +
+                        " · ${item.dueDescription(reading.totalKm)}",
+                    Typography.small,
+                    c.textMuted,
+                )
+                TextInput(interval, { interval = it }, "Interval km", Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button("Simpan interval", {
+                        val km = interval.trim().replace(",", ".").toDoubleOrNull()
+                        if (km == null || !km.isFinite() || km <= 0.0) error = "Interval servis harus lebih dari 0 km."
+                        else runCatching { repo.updateService(item.copy(intervalKm = km)) }
+                            .onSuccess { error = null }
+                            .onFailure { error = it.message }
+                    })
+                    Button("Catat servis", {
+                        runCatching { repo.markServiceDone(item.id) }
+                            .onSuccess { error = null }
+                            .onFailure { error = it.message }
+                    }, enabled = reading.initialized)
+                }
+            }
+        }
+        Label("Tambah servis sendiri", Typography.label, c.textMuted)
+        TextInput(serviceTitle, { serviceTitle = it }, "Nama servis / komponen", Modifier.fillMaxWidth())
+        TextInput(serviceInterval, { serviceInterval = it }, "Interval odometer (km)", Modifier.fillMaxWidth())
+        TextInput(serviceNote, { serviceNote = it }, "Catatan (opsional)", Modifier.fillMaxWidth())
+        Button("Tambah jadwal servis", {
+            val km = serviceInterval.trim().replace(",", ".").toDoubleOrNull()
+            if (serviceTitle.isBlank()) error = "Nama servis harus diisi."
+            else if (km == null || !km.isFinite() || km <= 0.0) error = "Masukkan interval km lebih dari 0."
+            else runCatching { repo.addService(serviceTitle, km, note = serviceNote) }
+                .onSuccess {
+                    serviceTitle = ""
+                    serviceInterval = ""
+                    serviceNote = ""
+                    error = null
+                }
+                .onFailure { error = it.message }
+        }, primary = true)
+        error?.let { Label(it, Typography.small, c.danger) }
     }
 }
