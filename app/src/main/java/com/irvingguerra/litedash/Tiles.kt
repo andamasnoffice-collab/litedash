@@ -611,32 +611,74 @@ internal fun TileHeader(title: String, status: String, color: Color) {
 @Composable
 fun ServiceScheduleTile(d: Dependencies, onClick: () -> Unit) {
     val c = LocalColors.current
-    val repo = d.odometer
-    val reading = repo.reading
-    val services = repo.services
-    val next = services.minByOrNull { item ->
+    val reading = d.odometer.reading
+    val next = d.odometer.services.minByOrNull { item ->
         val km = item.nextDueKm?.minus(reading.totalKm) ?: Double.POSITIVE_INFINITY
         val time = item.lastServiceAt?.let { last ->
             val months = item.intervalMonths ?: return@let Long.MAX_VALUE
-            java.util.Calendar.getInstance().apply { timeInMillis = last; add(java.util.Calendar.MONTH, months) }.timeInMillis - System.currentTimeMillis()
+            java.util.Calendar.getInstance().apply {
+                timeInMillis = last
+                add(java.util.Calendar.MONTH, months)
+            }.timeInMillis - System.currentTimeMillis()
         } ?: Long.MAX_VALUE
         minOf(km.toLong().coerceAtLeast(0L), time.coerceAtLeast(0L))
     }
+    val due = next?.dueDescription(reading.totalKm)
+    val overdue = next?.isDue(reading.totalKm) == true
+    val statusColor = if (overdue) c.warning else c.accent
+    val progress = next?.let { item ->
+        val interval = item.intervalKm
+        val last = item.lastServiceKm
+        if (interval != null && interval > 0.0 && last != null) {
+            ((reading.totalKm - last) / interval).toFloat().coerceIn(0f, 1f)
+        } else 0f
+    } ?: 0f
+
     Card(Modifier.fillMaxSize(), onClick = onClick) {
-        Column(Modifier.fillMaxSize().padding(TilePadding), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Label("JADWAL SERVIS", Typography.label, c.textMuted, maxLines = 1)
-            if (!reading.initialized) {
-                Label("Atur odometer awal", Typography.subtitle, maxLines = 1)
-                Label("Buka untuk mengatur jadwal dan kilometer", Typography.small, c.textMuted, maxLines = 2)
-            } else if (next == null) {
-                Label("Belum ada jadwal", Typography.subtitle, maxLines = 1)
-                Label("Ketuk untuk menambahkan perawatan", Typography.small, c.textMuted, maxLines = 2)
-            } else {
-                val due = next.dueDescription(reading.totalKm)
-                val isDue = next.isDue(reading.totalKm)
-                Label(next.title, Typography.subtitle, maxLines = 1)
-                Label(due, Typography.body, if (isDue) c.warning else c.accent, maxLines = 1)
-                Label("Odometer ${reading.totalKm.toLong()} km", Typography.small, c.textMuted, maxLines = 1)
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Label("JADWAL SERVIS", Typography.label, c.textMuted, maxLines = 1)
+                Spacer(Modifier.weight(1f))
+                val status = when {
+                    !reading.initialized -> "SETUP"
+                    next == null -> "KOSONG"
+                    overdue -> "SEGERA"
+                    else -> "AMAN"
+                }
+                Box(
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(statusColor.copy(alpha = 0.16f))
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                ) {
+                    Label(status, Typography.label, statusColor, maxLines = 1)
+                }
+            }
+            when {
+                !reading.initialized -> {
+                    Label("Atur odometer awal", Typography.subtitle, maxLines = 1)
+                    Label("Ketuk untuk mengatur servis", Typography.small, c.textMuted, maxLines = 1)
+                }
+                next == null -> {
+                    Label("Belum ada jadwal", Typography.subtitle, maxLines = 1)
+                    Label("Ketuk untuk menambahkan servis", Typography.small, c.textMuted, maxLines = 1)
+                }
+                else -> {
+                    Label(next.title, Typography.subtitle, maxLines = 1)
+                    Label(due ?: "Jadwal belum ditetapkan", Typography.body, statusColor, maxLines = 1)
+                    Box(
+                        Modifier.fillMaxWidth().height(4.dp)
+                            .clip(RoundedCornerShape(50)).background(c.surfaceHigh),
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(progress).height(4.dp)
+                                .clip(RoundedCornerShape(50)).background(statusColor),
+                        )
+                    }
+                    Label("ODO ${reading.totalKm.toLong()} km", Typography.small, c.textMuted, maxLines = 1)
+                }
             }
         }
     }
