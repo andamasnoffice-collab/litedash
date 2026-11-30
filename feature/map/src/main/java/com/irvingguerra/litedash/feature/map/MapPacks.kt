@@ -1053,27 +1053,36 @@ class MapPacks private constructor(private val app: Context) {
      * rodear. Fuera del hilo principal.
      */
     fun planRoute(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, headingDeg: Float? = null): RoutePlan {
+        // Primero coba rute online: hasilnya tidak bergantung pada peta atau jaringan jalan yang sudah diunduh.
+        // Jika gagal/tidak ada internet, baru hitung dengan jaringan jalan lokal yang tersimpan.
+        var onlineMiss: OnlineMiss? = null
+        if (!onlineRouting) {
+            onlineMiss = OnlineMiss.OFF
+        } else if (!OnlineRoute.hasInternet(app)) {
+            onlineMiss = OnlineMiss.NO_NET
+        } else if (
+            Runtime.getRuntime().maxMemory() < ONLINE_SMALL_HEAP &&
+            distanceKm(fromLat, fromLon, toLat, toLon) > ONLINE_SMALL_HEAP_KM
+        ) {
+            // Perangkat tidak cukup lega untuk rute online yang sangat panjang; coba data lokal.
+            onlineMiss = OnlineMiss.FAILED
+        } else {
+            try {
+                OnlineRoute.route(app, fromLat, fromLon, toLat, toLon, headingDeg)?.let {
+                    return RoutePlan.Found(it.rounded())
+                }
+                onlineMiss = OnlineMiss.FAILED
+            } catch (_: OutOfMemoryError) {
+                OnlineRoute.clearCache()
+                onlineMiss = OnlineMiss.FAILED
+            } catch (_: Exception) {
+                onlineMiss = OnlineMiss.FAILED
+            }
+        }
+
+        // Fallback: jaringan jalan .ldm yang sudah terpasang. planLocal tidak mengunduh berkas rute.
         val local = planLocal(fromLat, fromLon, toLat, toLon, headingDeg)
-        // Mientras carga la lista de estados se espera (al llegar se vuelve a planear): quizá sí está bajado.
-        val needsRoutes = local is RoutePlan.NeedsRoutes
-        if (!local.missingMap && !needsRoutes) return local
-        if (!onlineRouting) return local.missed(OnlineMiss.OFF)
-        if (!OnlineRoute.hasInternet(app)) return local.missed(OnlineMiss.NO_NET)
-        // Con poca memoria un viaje muy largo en línea no cabe (la respuesta, sus puntos y la curva): ni se pide.
-        if (Runtime.getRuntime().maxMemory() < ONLINE_SMALL_HEAP && distanceKm(fromLat, fromLon, toLat, toLon) > ONLINE_SMALL_HEAP_KM) {
-            return if (needsRoutes) local else RoutePlan.Failed(RouteError.TOO_BIG)
-        }
-        return try {
-            OnlineRoute.route(app, fromLat, fromLon, toLat, toLon, headingDeg)
-                ?.let { RoutePlan.Found(it.rounded(), (local as? RoutePlan.NeedsRoutes)?.region) }
-                ?: local.missed(OnlineMiss.FAILED)
-        } catch (_: OutOfMemoryError) {
-            // Una respuesta enorme: sin tumbar la app, lo de la pantalla.
-            OnlineRoute.clearCache()
-            local.missed(OnlineMiss.FAILED)
-        } catch (_: Exception) {
-            local.missed(OnlineMiss.FAILED)
-        }
+        return if (onlineMiss != null) local.missed(onlineMiss) else local
     }
 
     /** La ruta con lo bajado (ver [planRoute]). */
