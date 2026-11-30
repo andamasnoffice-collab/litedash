@@ -409,7 +409,7 @@ class Preferences(context: Context) {
     private fun <T> mapped(key: String, read: (String?) -> T, write: (T) -> String?) =
         Stored(read(p.getString(key, null))) { p.edit { putString(key, write(it)) } }
 
-    var theme by mapped(PrefKeys.THEME, { ThemeMode.fromStored(it) ?: ThemeMode.DARK }, { it.stored })
+    var theme by mapped(PrefKeys.THEME, { ThemeMode.fromStored(it) ?: ThemeMode.SYSTEM }, { it.stored })
 
     var nightSource by mapped(PrefKeys.NIGHT_SOURCE, { NightSource.fromStored(it) ?: NightSource.SUN }, { it.stored })
 
