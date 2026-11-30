@@ -36,34 +36,53 @@ object OnlineSearch {
      * hasil disimpan 5 menit. Bloqueante: llamar fuera del hilo principal.
      */
     fun reverse(context: Context, lat: Double, lon: Double): String? {
+        // Cache sekitar 100 m, tetapi kirim koordinat GPS asli agar jalan yang dipilih tidak bergeser.
         val key = "${round3(lat)},${round3(lon)}"
         val now = System.currentTimeMillis()
         synchronized(cache) {
             if (reverseKey == key && now - reverseAtMs < 5 * 60_000L) return reverseValue
         }
-        val url = "${ENDPOINT}reverse?lat=${URLEncoder.encode(lat.toString(), "UTF-8")}&lon=${URLEncoder.encode(lon.toString(), "UTF-8")}"
-        val body = try {
+        fun read(url: String, userAgent: String? = null): String? = try {
             val connection = Https.get(context, url, "application/json")
             try { connection.inputStream.bufferedReader().use { it.readText() } }
             finally { connection.disconnect() }
-        } catch (_: IOException) { return null }
-        val result = try {
-            val p = JSONObject(body).optJSONArray("features")?.optJSONObject(0)?.optJSONObject("properties")
-                ?: return null
-            val street = p.optString("street").trim().takeIf { it.isNotEmpty() }
-            val number = p.optString("housenumber").trim().takeIf { it.isNotEmpty() }
-            val district = p.optString("district").trim().takeIf { it.isNotEmpty() }
-            val city = p.optString("city").trim().takeIf { it.isNotEmpty() }
-            val road = listOfNotNull(street?.let { if (number != null) "$it $number" else it }, district, city)
-                .distinct().joinToString(", ")
-            road.takeIf { it.isNotBlank() }
-        } catch (_: Exception) { null }
+        } catch (_: IOException) { null }
+
+        val photonUrl = "${ENDPOINT}reverse?lat=${URLEncoder.encode(lat.toString(), "UTF-8")}&lon=${URLEncoder.encode(lon.toString(), "UTF-8")}"
+        val photon = read(photonUrl)
+        val photonAddress = photon?.let { body ->
+            runCatching {
+                val p = JSONObject(body).optJSONArray("features")?.optJSONObject(0)?.optJSONObject("properties")
+                    ?: return@runCatching null
+                val street = p.optString("street").trim().takeIf { it.isNotEmpty() }
+                    ?: p.optString("name").trim().takeIf { it.isNotEmpty() }
+                val number = p.optString("housenumber").trim().takeIf { it.isNotEmpty() }
+                val district = p.optString("district").trim().takeIf { it.isNotEmpty() }
+                val city = p.optString("city").trim().takeIf { it.isNotEmpty() }
+                listOfNotNull(street?.let { if (number != null) "$it $number" else it }, district, city)
+                    .distinct().joinToString(", ").takeIf { it.isNotBlank() }
+            }.getOrNull()
+        }
+        // Photon kadang tidak mengembalikan field street untuk koordinat di jalan kecil; coba Nominatim.
+        val address = photonAddress ?: run {
+            val url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=${lat}&lon=${lon}"
+            read(url)?.let { body ->
+                runCatching {
+                    val a = JSONObject(body).optJSONObject("address") ?: return@runCatching null
+                    val road = listOf("road", "pedestrian", "residential", "footway", "path", "cycleway")
+                        .firstNotNullOfOrNull { k -> a.optString(k).trim().takeIf { it.isNotEmpty() } }
+                    val area = listOf("suburb", "neighbourhood", "village", "town", "city", "county")
+                        .firstNotNullOfOrNull { k -> a.optString(k).trim().takeIf { it.isNotEmpty() } }
+                    listOfNotNull(road, area).distinct().joinToString(", ").takeIf { it.isNotBlank() }
+                }.getOrNull()
+            }
+        }
         synchronized(cache) {
             reverseKey = key
-            reverseValue = result
+            reverseValue = address
             reverseAtMs = now
         }
-        return result
+        return address
     }
 
     private fun round3(value: Double) = Math.round(value * 400) / 400.0
