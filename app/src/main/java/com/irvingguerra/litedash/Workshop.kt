@@ -621,7 +621,7 @@ private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
             if (reading.initialized) "Odometer: ${reading.totalKm.toLong()} km · ${reading.source.name}"
             else "Odometer belum diatur. Atur angka awal di Pengaturan kendaraan agar jarak GPS mulai dihitung.",
             Typography.body,
-            if (reading.initialized) c.text else c.warning,
+            if (reading.initialized) c.textMuted else c.warning,
         )
         Label(
             when (d.obd.state) {
