@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.location.LocationListenerCompat
 import kotlin.concurrent.thread
+import java.text.NumberFormat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.irvingguerra.litedash.core.ui.Button
@@ -429,6 +430,20 @@ fun TripTile(d: Dependencies, time: Boolean = true, average: Boolean = true, hea
     val shownAverage = stats.average?.takeIf { average }
     val shownHeading = stats.heading?.takeIf { heading }
     val locale = currentLocale()
+    val odometer = d.odometer.reading
+    val service = d.odometer.services
+        .filter { it.nextDueKm != null || (it.lastServiceAt != null && it.intervalMonths != null) }
+        .minByOrNull { item ->
+            if (item.isDue(odometer.totalKm)) -1.0
+            else (item.nextDueKm?.minus(odometer.totalKm) ?: Double.MAX_VALUE).coerceAtLeast(0.0)
+        }
+    val odometerText = if (!odometer.initialized) {
+        "ODO belum diatur"
+    } else {
+        val km = NumberFormat.getIntegerInstance(locale).format(odometer.totalKm)
+        val serviceText = service?.let { "${it.title}: ${it.dueDescription(odometer.totalKm)}" }?.let { " · $it" }.orEmpty()
+        "ODO $km km$serviceText"
+    }
     Card(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(TilePadding)) {
             val width = maxWidth
@@ -444,6 +459,7 @@ fun TripTile(d: Dependencies, time: Boolean = true, average: Boolean = true, hea
                         val line = listOfNotNull(shownTime, shownHeading).joinToString(" · ")
                         if (line.isNotEmpty()) Label(line, Typography.body, maxLines = 1)
                         if (shownAverage != null) Label(shownAverage, Typography.small, c.textMuted, maxLines = 1)
+                        Label(odometerText, Typography.small, c.accent, maxLines = 1)
                     }
                 }
             } else {
@@ -456,6 +472,7 @@ fun TripTile(d: Dependencies, time: Boolean = true, average: Boolean = true, hea
                         }
                     }
                     BigValue(stats.distance, stats.unit, distanceSize.toInt())
+                    Label(odometerText, Typography.small, c.accent, maxLines = 1)
                     // Tiempo y promedio bajo una línea fina, cada uno con su nombre arriba.
                     val stat = listOfNotNull(shownTime?.let { R.string.trip_time to it }, shownAverage?.let { R.string.trip_average to it })
                     if (stat.isNotEmpty() || width > 340.dp) Column {
