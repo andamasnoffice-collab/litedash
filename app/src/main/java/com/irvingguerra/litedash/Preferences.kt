@@ -117,6 +117,7 @@ internal object PrefKeys {
     const val OBD_MODULE = "obd_module"
     const val SPEED_UNITS = "speed_units"
     const val TEMP_UNITS = "temp_units"
+    const val GPS_SPEED_CORRECTION = "gps_speed_correction_kmh"
 }
 
 /** Las llantas sobre la pieza del auto: pastillas en las ruedas, en las esquinas o nada. */
@@ -737,6 +738,10 @@ class Preferences(context: Context) {
 
     /** Temperatura: automático (según idioma y región), °C o °F. */
     var tempUnits by mapped(PrefKeys.TEMP_UNITS, TempUnits::fromStored) { it.stored }
+
+    /** Koreksi kecepatan GPS dalam km/jam, dari -8 sampai +8; tidak mengubah pembacaan OBD. */
+    var gpsSpeedCorrectionKmh by int(PrefKeys.GPS_SPEED_CORRECTION, 0)
+        set(value) { field = value.coerceIn(-8, 8) }
 
     /** Las unidades que se ven ahora (estado de Compose: cambia al elegir otras o cambiar el idioma). */
     val units: UnitChoice
