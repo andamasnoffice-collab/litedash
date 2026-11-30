@@ -560,42 +560,36 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
         if (!guiding && focus != null) Box(Modifier.offset(maxWidth * hole.left, maxHeight * hole.top).size(maxWidth * hole.width, maxHeight * hole.height)) {
             NextTurn(d, Modifier.align(Alignment.TopStart).padding(12.dp).widthIn(max = 420.dp))
         }
-        // Nama jalan/alamat terdekat diambil dari posisi GPS, lalu pintasan pencarian di bawahnya.
+        // Nama jalan tanpa panel/border; pencarian ringkas dan ditempatkan di bawah jam/tanggal.
         if (!covered && !guiding) {
             var currentAddress by remember { mutableStateOf<String?>(null) }
-            val addressLat = (position.latitude * 400).toInt()
-            val addressLon = (position.longitude * 400).toInt()
             val context = LocalContext.current
-            LaunchedEffect(addressLat, addressLon) {
+            LaunchedEffect(position.latitude, position.longitude) {
                 currentAddress = withContext(Dispatchers.IO) {
                     com.irvingguerra.litedash.feature.map.OnlineSearch.reverse(
-                        context, addressLat / 400.0, addressLon / 400.0,
+                        context, position.latitude, position.longitude,
                     )
                 }
             }
             Column(
-                Modifier.align(Alignment.TopCenter).padding(top = 58.dp, start = 16.dp, end = 16.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.align(Alignment.TopStart).padding(top = 78.dp, start = 20.dp)
+                    .widthIn(max = 330.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
+                Label(
+                    currentAddress ?: "Mencari nama jalan…",
+                    Typography.small, c.text, maxLines = 1,
+                )
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inner))
-                        .background(c.surface.copy(alpha = 0.94f)).padding(horizontal = 14.dp, vertical = 8.dp),
+                    Modifier.width(230.dp).height(38.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(c.surface.copy(alpha = 0.82f))
+                        .clickable(onClick = onSearch).padding(horizontal = 11.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(Icons.navigate, c.accent, 18.dp)
-                    Label(currentAddress ?: "Mencari nama jalan di sekitar…", Typography.small, c.text, maxLines = 1)
-                }
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.inner))
-                        .background(c.surface.copy(alpha = 0.94f))
-                        .clickable(onClick = onSearch).padding(horizontal = 16.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(Icons.search, c.accent, 22.dp)
-                    Label("Cari tempat atau tujuan", Typography.body, c.textMuted, maxLines = 1)
+                    Icon(Icons.search, c.accent, 18.dp)
+                    Label("Cari tujuan", Typography.small, c.textMuted, maxLines = 1)
                 }
             }
         }
