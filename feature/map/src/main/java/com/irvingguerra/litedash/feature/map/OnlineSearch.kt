@@ -27,6 +27,47 @@ object OnlineSearch {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>) = size > CACHE_SIZE
     }
 
+    private var reverseKey: String? = null
+    private var reverseValue: String? = null
+    private var reverseAtMs: Long = 0L
+
+    /**
+     * Alamat sekitar lokasi kendaraan. Dibulatkan agar perubahan GPS kecil tidak memicu permintaan berulang;
+     * hasil disimpan 5 menit. Bloqueante: llamar fuera del hilo principal.
+     */
+    fun reverse(context: Context, lat: Double, lon: Double): String? {
+        val key = "${round3(lat)},${round3(lon)}"
+        val now = System.currentTimeMillis()
+        synchronized(cache) {
+            if (reverseKey == key && now - reverseAtMs < 5 * 60_000L) return reverseValue
+        }
+        val url = "${ENDPOINT}reverse?lat=${URLEncoder.encode(lat.toString(), "UTF-8")}&lon=${URLEncoder.encode(lon.toString(), "UTF-8")}"
+        val body = try {
+            val connection = Https.get(context, url, "application/json")
+            try { connection.inputStream.bufferedReader().use { it.readText() } }
+            finally { connection.disconnect() }
+        } catch (_: IOException) { return null }
+        val result = try {
+            val p = JSONObject(body).optJSONArray("features")?.optJSONObject(0)?.optJSONObject("properties")
+                ?: return null
+            val street = p.optString("street").trim().takeIf { it.isNotEmpty() }
+            val number = p.optString("housenumber").trim().takeIf { it.isNotEmpty() }
+            val district = p.optString("district").trim().takeIf { it.isNotEmpty() }
+            val city = p.optString("city").trim().takeIf { it.isNotEmpty() }
+            val road = listOfNotNull(street?.let { if (number != null) "$it $number" else it }, district, city)
+                .distinct().joinToString(", ")
+            road.takeIf { it.isNotBlank() }
+        } catch (_: Exception) { null }
+        synchronized(cache) {
+            reverseKey = key
+            reverseValue = result
+            reverseAtMs = now
+        }
+        return result
+    }
+
+    private fun round3(value: Double) = Math.round(value * 400) / 400.0
+
     /**
      * Busca [query] cerca de ([nearLat], [nearLon]) si se sabe. Bloqueante: llamar fuera del hilo principal.
      * null = no hubo red o falló; lista vacía = no encontró nada.
