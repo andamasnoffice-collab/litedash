@@ -91,6 +91,7 @@ class LiteDashApp : Application() {
         val odometer = OdometerRepository(this)
         val trip = TripRepository(this, bus).apply {
             keepsHistory = { prefs.tripHistory }
+            gpsSpeedCorrectionKmh = { prefs.gpsSpeedCorrectionKmh }
             onAcceptedGpsDistance = odometer::addGpsDistance
         }
         val layouts = DashboardStore(this)
