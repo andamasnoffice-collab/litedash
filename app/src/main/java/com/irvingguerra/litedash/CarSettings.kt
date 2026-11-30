@@ -145,6 +145,7 @@ internal fun CarSettings(d: Dependencies) {
         ReminderSettings(d.reminders)
     }
     if (tab == 2) OdometerServiceSettings(d.odometer)
+    if (tab == 2) GpsSpeedCorrectionSettings(d.prefs)
 }
 
 /**
@@ -397,6 +398,35 @@ private fun CarPreview(e: CatalogEntry, cars: CarRepository, progress: Float?, f
 }
 
 /** Odometer baseline/correction and editable universal service intervals. */
+@Composable
+private fun GpsSpeedCorrectionSettings(prefs: Preferences) {
+    val c = LocalColors.current
+    val selected = prefs.gpsSpeedCorrectionKmh.coerceIn(-8, 8)
+    SettingsCard(
+        "Kalibrasi kecepatan GPS",
+        "Sesuaikan angka GPS dengan speedometer kendaraan. Contoh: GPS 20 km/jam dan speedometer 23 km/jam, pilih +3. Koreksi ini juga menyesuaikan penambahan jarak odometer dari GPS secara proporsional. Tidak mengubah data kecepatan dari OBD.",
+    ) {
+        Label("Koreksi saat ini: ${if (selected > 0) "+" else ""}$selected km/jam", Typography.subtitle)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (value in -8..8) {
+                Button(
+                    text = "${if (value > 0) "+" else ""}$value",
+                    onClick = { prefs.gpsSpeedCorrectionKmh = value },
+                    primary = selected == value,
+                )
+            }
+        }
+        Label(
+            "Uji pada kecepatan stabil di jalan aman. Jika GPS lebih rendah 3 km/jam, pilih +3. Nilai 0 menonaktifkan koreksi.",
+            Typography.small,
+            c.textMuted,
+        )
+    }
+}
+
 @Composable
 private fun OdometerServiceSettings(repo: OdometerRepository) {
     val c = LocalColors.current
