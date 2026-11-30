@@ -560,38 +560,14 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
         if (!guiding && focus != null) Box(Modifier.offset(maxWidth * hole.left, maxHeight * hole.top).size(maxWidth * hole.width, maxHeight * hole.height)) {
             NextTurn(d, Modifier.align(Alignment.TopStart).padding(12.dp).widthIn(max = 420.dp))
         }
-        // Nama jalan tanpa panel/border; pencarian ringkas dan ditempatkan di bawah jam/tanggal.
+        // Pencarian dibuat sebagai tombol ikon kecil di kiri agar tidak bertabrakan dengan dock.
         if (!covered && !guiding) {
-            var currentAddress by remember { mutableStateOf<String?>(null) }
-            val context = LocalContext.current
-            LaunchedEffect(position.latitude, position.longitude) {
-                currentAddress = withContext(Dispatchers.IO) {
-                    com.irvingguerra.litedash.feature.map.OnlineSearch.reverse(
-                        context, position.latitude, position.longitude,
-                    )
-                }
-            }
-            Column(
-                Modifier.align(Alignment.TopStart).padding(top = 78.dp, start = 20.dp)
-                    .widthIn(max = 330.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Label(
-                    currentAddress ?: "Mencari nama jalan…",
-                    Typography.small, c.text, maxLines = 1,
-                )
-                Row(
-                    Modifier.width(230.dp).height(38.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(c.surface.copy(alpha = 0.82f))
-                        .clickable(onClick = onSearch).padding(horizontal = 11.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.search, c.accent, 18.dp)
-                    Label("Cari tujuan", Typography.small, c.textMuted, maxLines = 1)
-                }
-            }
+            IconButton(
+                Icons.search, onSearch,
+                Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp),
+                size = 42.dp, background = c.surface.copy(alpha = 0.82f),
+                color = c.accent, label = stringResource(R.string.search_place),
+            )
         }
     }
 }
