@@ -435,7 +435,7 @@ fun showsTires(d: Dependencies, p: Tile): Boolean =
  */
 fun offered(d: Dependencies, type: String) = when {
     type == TileTypes.MAP && d.dashboard.background == PageBackground.MAP -> false
-    else -> type == TileTypes.TIRES || moduleOff(d, type) == null
+    else -> type == TileTypes.TIRES || type == TileTypes.SERVICE || moduleOff(d, type) == null
 }
 
 /**
