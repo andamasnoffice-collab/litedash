@@ -213,6 +213,8 @@ object TileTypes {
     /** Un dato del auto por OBD; [Tile.data] dice cuál (una señal del bus). */
     const val GAUGE = "gauge"
     const val WORKSHOP = "workshop"
+    /** Widget jadwal perawatan berbasis odometer lokal, terpisah dari kesehatan OBD. */
+    const val SERVICE = "service"
     const val PROJECTION = "projection"
     /** Presión de las cuatro llantas (módulo de llantas). */
     const val TIRES = "tires"
