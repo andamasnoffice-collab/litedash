@@ -149,7 +149,7 @@ internal fun Workshop(d: Dependencies, onTires: () -> Unit) {
 
     // Sin adaptador (ni conectando a uno) abre donde se conecta; lo demás se ve en gris.
     val tab = tabs(
-        listOf(R.string.tab_health, R.string.obd_codes, R.string.tab_sensors, R.string.tab_charts, R.string.tab_adapter_trips),
+        listOf(R.string.tab_health, R.string.obd_codes, R.string.tab_sensors, R.string.tab_charts, R.string.tab_adapter_trips, R.string.workshop_service_tab),
         WORKSHOP_TABS,
         start = ADAPTER_TAB.takeIf { obd.state != ObdState.ON && obd.state != ObdState.CONNECTING },
     )
@@ -167,6 +167,7 @@ internal fun Workshop(d: Dependencies, onTires: () -> Unit) {
         } else {
             HealthView(d, report = null, connected = false, onTires = onTires)
         }
+        tab == 5 -> ServiceWorkshop(d, connected)
         !connected -> SettingsCard { Label(stringResource(R.string.health_connect), Typography.body, LocalColors.current.textMuted) }
         tab == CODES_TAB -> {
             // Borrados: lo leído antes ya no vale (si la lectura nueva falla, se dice que no se pudo, no "Sin códigos").
@@ -599,6 +600,120 @@ private fun InspectionCard(report: EngineReport?, reading: Boolean) {
                 Label(stringResource(if (m.complete) R.string.obd_ready else R.string.obd_not_ready), Typography.small, c.textMuted, maxLines = 1)
             }
         }
+    }
+}
+
+/** Service planning stays available without an OBD adapter; live values appear only when connected. */
+@Composable
+private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
+    val repo = d.odometer
+    val reading = repo.reading
+    val c = LocalColors.current
+    val locale = currentLocale()
+    var serviceTitle by remember { mutableStateOf("") }
+    var intervalKm by remember { mutableStateOf("") }
+    var intervalMonths by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    SettingsCard("Status kendaraan", "Odometer dan sensor OBD yang tersedia saat ini.") {
+        Label(
+            if (reading.initialized) "Odometer: ${reading.totalKm.toLong()} km · ${reading.source.name}"
+            else "Odometer belum diatur. Atur angka awal di Pengaturan kendaraan agar jarak GPS mulai dihitung.",
+            Typography.body,
+            if (reading.initialized) c.text else c.warning,
+        )
+        Label(
+            when (d.obd.state) {
+                ObdState.ON -> if (d.obd.carSilent) "OBD terhubung · kendaraan belum mengirim data" else "OBD terhubung"
+                ObdState.CONNECTING -> "OBD sedang menghubungkan"
+                ObdState.ERROR -> "OBD bermasalah: ${d.obd.errorKind ?: "koneksi gagal"}"
+                ObdState.OFF -> "OBD tidak terhubung"
+            },
+            Typography.small,
+            if (connected && !d.obd.carSilent) c.good else c.textMuted,
+        )
+        if (connected) {
+            val preferred = listOf(Signal.RPM, Signal.SPEED, Signal.COOLANT, Signal.VOLTAGE, Signal.OIL)
+            val available = readableSignals(d).filter { it in preferred }
+                .sortedBy { preferred.indexOf(it) }
+            if (available.isNotEmpty()) {
+                TileGrid(available, minWidth = 150.dp, maxColumns = 4) { signal, modifier ->
+                    SensorTile(d, signal, d.prefs.units, locale, modifier)
+                }
+            } else {
+                Label("Belum ada sensor OBD yang mengirim data.", Typography.small, c.textMuted)
+            }
+        } else {
+            Label("Hubungkan adaptor melalui tab Adaptador y viajes untuk melihat data sensor langsung.", Typography.small, c.textMuted)
+        }
+    }
+
+    SettingsCard("Jadwal perawatan", "Pengingat dihitung dari kilometer dan/atau waktu. Interval awal adalah saran dan perlu disesuaikan dengan buku manual kendaraan.") {
+        if (!reading.initialized) {
+            Label("Atur odometer awal terlebih dahulu di Pengaturan kendaraan. Jadwal tetap dapat disiapkan sekarang.", Typography.small, c.warning)
+        }
+        for (item in repo.services) {
+            var km by remember(item.id, item.intervalKm) { mutableStateOf(item.intervalKm?.toLong()?.toString().orEmpty()) }
+            var months by remember(item.id, item.intervalMonths) { mutableStateOf(item.intervalMonths?.toString().orEmpty()) }
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Label(item.title, Typography.subtitle)
+                Label(
+                    "Interval: ${item.intervalKm?.toLong()?.let { "$it km" } ?: "—"} · ${item.intervalMonths?.let { "$it bulan" } ?: "tanpa batas waktu"}",
+                    Typography.small, c.textMuted,
+                )
+                Label(
+                    if (reading.initialized) item.dueDescription(reading.totalKm) else "Menunggu odometer awal",
+                    Typography.body,
+                    if (reading.initialized && item.isDue(reading.totalKm)) c.danger else c.textMuted,
+                )
+                if (item.note.isNotBlank()) Label(item.note, Typography.small, c.textMuted)
+                TextInput(km, { km = it }, "Interval km (kosong = nonaktif)", Modifier.fillMaxWidth())
+                TextInput(months, { months = it }, "Interval bulan (kosong = nonaktif)", Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button("Simpan interval", {
+                        val parsedKm = km.trim().takeIf { it.isNotEmpty() }?.replace(",", ".")?.toDoubleOrNull()
+                        val parsedMonths = months.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+                        if (km.isNotBlank() && (parsedKm == null || !parsedKm.isFinite() || parsedKm <= 0.0)) {
+                            error = "Interval kilometer harus lebih dari nol."
+                        } else if (months.isNotBlank() && (parsedMonths == null || parsedMonths <= 0)) {
+                            error = "Interval bulan harus bilangan bulat positif."
+                        } else if (parsedKm == null && parsedMonths == null) {
+                            error = "Isi minimal satu interval: kilometer atau bulan."
+                        } else runCatching {
+                            repo.updateService(item.copy(intervalKm = parsedKm, intervalMonths = parsedMonths))
+                        }.onSuccess { error = null }.onFailure { error = it.message }
+                    })
+                    Button("Catat selesai", {
+                        runCatching { repo.markServiceDone(item.id) }
+                            .onSuccess { error = null }.onFailure { error = it.message }
+                    }, enabled = reading.initialized)
+                }
+                Label(
+                    if (item.lastServiceKm != null) "Servis terakhir: ${item.lastServiceKm.toLong()} km" else "Belum ada catatan servis terakhir",
+                    Typography.small, c.textMuted,
+                )
+            }
+        }
+        Label("Tambah perawatan lain", Typography.label, c.textMuted)
+        TextInput(serviceTitle, { serviceTitle = it }, "Contoh: filter udara, busi, minyak rem", Modifier.fillMaxWidth())
+        TextInput(intervalKm, { intervalKm = it }, "Interval km (opsional)", Modifier.fillMaxWidth())
+        TextInput(intervalMonths, { intervalMonths = it }, "Interval bulan (opsional)", Modifier.fillMaxWidth())
+        TextInput(note, { note = it }, "Catatan (opsional)", Modifier.fillMaxWidth())
+        Button("Tambah jadwal", {
+            val km = intervalKm.trim().takeIf { it.isNotEmpty() }?.replace(",", ".")?.toDoubleOrNull()
+            val months = intervalMonths.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+            if (serviceTitle.isBlank()) error = "Nama perawatan harus diisi."
+            else if (intervalKm.isNotBlank() && (km == null || !km.isFinite() || km <= 0.0)) error = "Interval km tidak valid."
+            else if (intervalMonths.isNotBlank() && (months == null || months <= 0)) error = "Interval bulan tidak valid."
+            else if (km == null && months == null) error = "Isi interval km atau bulan."
+            else runCatching {
+                repo.addService(serviceTitle, km, months, note)
+            }.onSuccess {
+                serviceTitle = ""; intervalKm = ""; intervalMonths = ""; note = ""; error = null
+            }.onFailure { error = it.message }
+        }, primary = true)
+        error?.let { Label(it, Typography.small, c.danger) }
     }
 }
 
