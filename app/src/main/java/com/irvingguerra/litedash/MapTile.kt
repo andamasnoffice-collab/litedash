@@ -517,7 +517,7 @@ private fun LiveMap(
  * aún, no se dibuja (queda el fondo del tema). [covered] = algo en grande lo tapa: se queda quieto.
  */
 @Composable
-internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide: Boolean, cardsH: Int) {
+internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide: Boolean, cardsH: Int, onSearch: () -> Unit) {
     val c = LocalColors.current
     // Con algo en grande encima el fondo no se dibuja: tampoco hace falta el GPS.
     if (!covered) KeepTripRunning(d.trip)
@@ -559,6 +559,20 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
         )
         if (!guiding && focus != null) Box(Modifier.offset(maxWidth * hole.left, maxHeight * hole.top).size(maxWidth * hole.width, maxHeight * hole.height)) {
             NextTurn(d, Modifier.align(Alignment.TopStart).padding(12.dp).widthIn(max = 420.dp))
+        }
+        // Pintasan pencarian langsung di atas peta dashboard; pemilihan tujuan dan rute tetap dikerjakan MapExpanded.
+        if (!covered && !guiding) {
+            Row(
+                Modifier.align(Alignment.TopCenter).padding(top = 58.dp, start = 16.dp, end = 16.dp)
+                    .fillMaxWidth().clip(RoundedCornerShape(Radius.inner))
+                    .background(c.surface.copy(alpha = 0.94f))
+                    .clickable(onClick = onSearch).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.search, c.accent, 22.dp)
+                Label("Cari tempat atau tujuan", Typography.body, c.textMuted, maxLines = 1)
+            }
         }
     }
 }
