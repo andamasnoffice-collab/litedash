@@ -107,6 +107,7 @@ class LiteDashApp : Application() {
             updates = appUpdates(this),
             weather = WeatherRepository(this, prefs),
             trip = trip,
+            odometer = odometer,
             reminders = ReminderRepository(this),
             wheel = WheelKeys(this, prefs),
             stats = Stats(this) { prefs.stats },
