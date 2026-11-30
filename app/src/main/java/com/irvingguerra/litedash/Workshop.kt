@@ -656,6 +656,7 @@ private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
         for (item in repo.services) {
             var km by remember(item.id, item.intervalKm) { mutableStateOf(item.intervalKm?.toLong()?.toString().orEmpty()) }
             var months by remember(item.id, item.intervalMonths) { mutableStateOf(item.intervalMonths?.toString().orEmpty()) }
+            var lastKm by remember(item.id, item.lastServiceKm) { mutableStateOf(item.lastServiceKm?.toLong()?.toString().orEmpty()) }
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Label(item.title, Typography.subtitle)
                 Label(
@@ -667,30 +668,50 @@ private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
                     Typography.body,
                     if (reading.initialized && item.isDue(reading.totalKm)) c.danger else c.textMuted,
                 )
+                item.nextDueKm?.let { dueKm ->
+                    if (reading.initialized) {
+                        val remaining = (dueKm - reading.totalKm).toLong()
+                        Label(
+                            if (remaining > 0) "Servis berikutnya pada ${dueKm.toLong()} km · kurang $remaining km"
+                            else "Lewat ${kotlin.math.abs(remaining)} km dari jadwal servis",
+                            Typography.small,
+                            if (remaining <= 0) c.danger else c.good,
+                        )
+                    }
+                }
                 if (item.note.isNotBlank()) Label(item.note, Typography.small, c.textMuted)
-                TextInput(km, { km = it }, "Interval km (kosong = nonaktif)", Modifier.fillMaxWidth())
+                TextInput(lastKm, { lastKm = it }, "Odometer saat servis terakhir (km)", Modifier.fillMaxWidth())
+                TextInput(km, { km = it }, "Interval kilometer (contoh 5.000)", Modifier.fillMaxWidth())
                 TextInput(months, { months = it }, "Interval bulan (kosong = nonaktif)", Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button("Simpan interval", {
+                    Button("Simpan pengaturan", {
+                        val parsedLastKm = lastKm.trim().takeIf { it.isNotEmpty() }?.replace(",", ".")?.toDoubleOrNull()
                         val parsedKm = km.trim().takeIf { it.isNotEmpty() }?.replace(",", ".")?.toDoubleOrNull()
                         val parsedMonths = months.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
-                        if (km.isNotBlank() && (parsedKm == null || !parsedKm.isFinite() || parsedKm <= 0.0)) {
+                        if (lastKm.isNotBlank() && (parsedLastKm == null || !parsedLastKm.isFinite() || parsedLastKm < 0.0)) {
+                            error = "Odometer servis terakhir tidak valid."
+                        } else if (parsedLastKm != null && reading.initialized && parsedLastKm > reading.totalKm) {
+                            error = "Odometer servis terakhir tidak boleh melebihi odometer kendaraan."
+                        } else if (km.isNotBlank() && (parsedKm == null || !parsedKm.isFinite() || parsedKm <= 0.0)) {
                             error = "Interval kilometer harus lebih dari nol."
                         } else if (months.isNotBlank() && (parsedMonths == null || parsedMonths <= 0)) {
                             error = "Interval bulan harus bilangan bulat positif."
                         } else if (parsedKm == null && parsedMonths == null) {
                             error = "Isi minimal satu interval: kilometer atau bulan."
                         } else runCatching {
-                            repo.updateService(item.copy(intervalKm = parsedKm, intervalMonths = parsedMonths))
+                            repo.updateService(item.copy(lastServiceKm = parsedLastKm, intervalKm = parsedKm, intervalMonths = parsedMonths))
                         }.onSuccess { error = null }.onFailure { error = it.message }
                     })
                     Button("Catat selesai", {
                         runCatching { repo.markServiceDone(item.id) }
-                            .onSuccess { error = null }.onFailure { error = it.message }
+                            .onSuccess {
+                                lastKm = reading.totalKm.toLong().toString()
+                                error = null
+                            }.onFailure { error = it.message }
                     }, enabled = reading.initialized)
                 }
                 Label(
-                    if (item.lastServiceKm != null) "Servis terakhir: ${item.lastServiceKm.toLong()} km" else "Belum ada catatan servis terakhir",
+                    if (item.lastServiceKm != null) "Servis terakhir: ${item.lastServiceKm.toLong()} km" else "Isi odometer servis terakhir agar sisa kilometer dapat dihitung",
                     Typography.small, c.textMuted,
                 )
             }
