@@ -741,7 +741,6 @@ class Preferences(context: Context) {
 
     /** Koreksi kecepatan GPS dalam km/jam, dari -8 sampai +8; tidak mengubah pembacaan OBD. */
     var gpsSpeedCorrectionKmh by int(PrefKeys.GPS_SPEED_CORRECTION, 0)
-        set(value) { field = value.coerceIn(-8, 8) }
 
     /** Las unidades que se ven ahora (estado de Compose: cambia al elegir otras o cambiar el idioma). */
     val units: UnitChoice
