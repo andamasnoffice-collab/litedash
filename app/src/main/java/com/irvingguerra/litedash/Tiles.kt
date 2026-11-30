@@ -97,6 +97,7 @@ val TileSpecs = listOf(
     TileSpec(TileTypes.SPEEDOMETER, R.string.tile_speedometer, SizeLimits(4, 2), 6 to 4, R.string.tile_speedometer_help),
     TileSpec(TileTypes.GAUGE, R.string.tile_gauge, SizeLimits(4, 2), 6 to 4, R.string.tile_gauge_help),
     TileSpec(TileTypes.WORKSHOP, R.string.workshop, SizeLimits(2, 2), 4 to 2, R.string.tile_workshop_help),
+    TileSpec(TileTypes.SERVICE, R.string.workshop_service_tab, SizeLimits(2, 2), 4 to 2, R.string.tile_workshop_help),
     TileSpec(TileTypes.PROJECTION, R.string.tile_projection, SizeLimits(4, 2), 6 to 2, R.string.tile_projection_help),
     TileSpec(TileTypes.TIRES, R.string.tile_tires, SizeLimits(2, 2), 4 to 4, R.string.tile_tires_help),
     TileSpec(TileTypes.APP, R.string.tile_app, SizeLimits(2, 2), 2 to 2, R.string.tile_app_help),
@@ -601,6 +602,42 @@ internal fun TileHeader(title: String, status: String, color: Color) {
         Row(Modifier.weight(1f).padding(start = 10.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(color))
             Label(status, Typography.small, color, maxLines = 1, modifier = Modifier.padding(start = 6.dp).weight(1f, fill = false))
+        }
+    }
+}
+
+
+/** Widget jadwal servis: berdiri sendiri dan tetap tersedia walau adaptor OBD belum dipasang. */
+@Composable
+fun ServiceScheduleTile(d: Dependencies, onClick: () -> Unit) {
+    val c = LocalColors.current
+    val repo = d.odometer
+    val reading = repo.reading
+    val services = repo.services
+    val next = services.minByOrNull { item ->
+        val km = item.nextDueKm?.minus(reading.totalKm) ?: Double.POSITIVE_INFINITY
+        val time = item.lastServiceAt?.let { last ->
+            val months = item.intervalMonths ?: return@let Long.MAX_VALUE
+            java.util.Calendar.getInstance().apply { timeInMillis = last; add(java.util.Calendar.MONTH, months) }.timeInMillis - System.currentTimeMillis()
+        } ?: Long.MAX_VALUE
+        minOf(km.toLong().coerceAtLeast(0L), time.coerceAtLeast(0L))
+    }
+    Card(Modifier.fillMaxSize(), onClick = onClick) {
+        Column(Modifier.fillMaxSize().padding(TilePadding), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Label("JADWAL SERVIS", Typography.label, c.textMuted, maxLines = 1)
+            if (!reading.initialized) {
+                Label("Atur odometer awal", Typography.subtitle, maxLines = 1)
+                Label("Buka untuk mengatur jadwal dan kilometer", Typography.small, c.textMuted, maxLines = 2)
+            } else if (next == null) {
+                Label("Belum ada jadwal", Typography.subtitle, maxLines = 1)
+                Label("Ketuk untuk menambahkan perawatan", Typography.small, c.textMuted, maxLines = 2)
+            } else {
+                val due = next.dueDescription(reading.totalKm)
+                val isDue = next.isDue(reading.totalKm)
+                Label(next.title, Typography.subtitle, maxLines = 1)
+                Label(due, Typography.body, if (isDue) c.warning else c.accent, maxLines = 1)
+                Label("Odometer ${reading.totalKm.toLong()} km", Typography.small, c.textMuted, maxLines = 1)
+            }
         }
     }
 }
