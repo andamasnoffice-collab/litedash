@@ -20,21 +20,21 @@ class MapPalette(
     val halo: Int,
 ) {
     private val darkMap get() = luminance(land) < 0.2
-    val residential: Int get() = if (darkMap) 0xFF26394A.toInt() else 0xFFE9E3D8.toInt()
-    val commercial: Int get() = if (darkMap) 0xFF493B46.toInt() else 0xFFF0D9C8.toInt()
-    val industrial: Int get() = if (darkMap) 0xFF3C414A.toInt() else 0xFFE0DED9.toInt()
-    val farmland: Int get() = if (darkMap) 0xFF34483C.toInt() else 0xFFE8E4C8.toInt()
-    val grass: Int get() = if (darkMap) 0xFF294638.toInt() else 0xFFDDE9CC.toInt()
-    val building: Int get() = if (darkMap) 0xFF39495A.toInt() else 0xFFD8D4CE.toInt()
-    val buildingEdge: Int get() = if (darkMap) 0xFF536477.toInt() else 0xFFB9B3AA.toInt()
+    val residential: Int get() = if (darkMap) 0xFF304357.toInt() else 0xFFE9E3D8.toInt()
+    val commercial: Int get() = if (darkMap) 0xFF594052.toInt() else 0xFFF0D9C8.toInt()
+    val industrial: Int get() = if (darkMap) 0xFF4B505B.toInt() else 0xFFE0DED9.toInt()
+    val farmland: Int get() = if (darkMap) 0xFF55543A.toInt() else 0xFFE8E4C8.toInt()
+    val grass: Int get() = if (darkMap) 0xFF285A43.toInt() else 0xFFDDE9CC.toInt()
+    val building: Int get() = if (darkMap) 0xFF465A70.toInt() else 0xFFD8D4CE.toInt()
+    val buildingEdge: Int get() = if (darkMap) 0xFF71869B.toInt() else 0xFFB9B3AA.toInt()
 
     companion object {
         // Valores de Horizon Maps (GPL-3.0), `MapBinding.recolourClassic` y `OfflineMap.kt`.
         val NIGHT = MapPalette(
             // Dark colorful: navy land, vivid blue water, green parks, warm arterial roads and cool local streets.
-            land = 0xFF182638.toInt(), water = 0xFF126184.toInt(), park = 0xFF245A43.toInt(),
+            land = 0xFF202D3D.toInt(), water = 0xFF087BA8.toInt(), park = 0xFF28734B.toInt(),
             casings = argb(0xFF573B32, 0xFF4E4032, 0xFF354657, 0xFF304052, 0xFF29394A),
-            roads = argb(0xFFC66A32, 0xFFAD792B, 0xFFA18A43, 0xFF52677E, 0xFF5B7189),
+            roads = argb(0xFFEF7835, 0xFFE5AD35, 0xFFD0B85A, 0xFF8BA2B8, 0xFF718BA5),
             label = 0xFFF0F5FC.toInt(), halo = 0xFF142234.toInt(),
         )
         val DAY = MapPalette(
