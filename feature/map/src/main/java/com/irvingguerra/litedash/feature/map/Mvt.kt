@@ -15,12 +15,15 @@ class VectorTile(
     /** De un solo sentido, por [RoadTier.ordinal] y en el orden de [roads] (las de doble sentido llevan raya amarilla). */
     val oneway: List<BooleanArray> = roads.map { BooleanArray(it.size) },
     val landAreas: List<LandArea> = emptyList(),
-    val buildings: List<Shape> = emptyList(),
+    val buildings: List<Building> = emptyList(),
 )
 
 enum class LandAreaType { RESIDENTIAL, COMMERCIAL, INDUSTRIAL, FARMLAND, GRASS, WOOD, PARK, OTHER }
 
 class LandArea(val type: LandAreaType, val shape: Shape)
+
+/** Huella de edificio y altura real declarada en los datos vectoriales (metros). */
+class Building(val shape: Shape, val heightMeters: Float)
 
 /** Una calle con nombre (capa `transportation_name`): su trazo y su tipo. */
 class RoadName(val name: String, val tier: RoadTier, val shape: Shape)
@@ -119,7 +122,19 @@ fun parseVectorTile(data: ByteArray): VectorTile? {
                     }
                     if (type != LandAreaType.OTHER) landAreas += LandArea(type, f.shape())
                 }
-                "building" -> layer.features.forEach { f -> if (f.type == POLYGON) buildings += f.shape() }
+                "building" -> {
+                    val renderHeightKey = layer.keys.indexOf("render_height")
+                    val heightKey = layer.keys.indexOf("height")
+                    val levelsKey = layer.keys.indexOf("building:levels")
+                    layer.features.forEach { f ->
+                        if (f.type != POLYGON) return@forEach
+                        val meters = parseBuildingHeight(
+                            f.value(layer, renderHeightKey) ?: f.value(layer, heightKey),
+                            f.value(layer, levelsKey),
+                        )
+                        buildings += Building(f.shape(), meters)
+                    }
+                }
                 "waterway" -> layer.features.forEach { f -> if (f.type == LINE && f.value(layer, classKey) in RIVERS) rivers += f.shape() }
                 "transportation" -> {
                     val onewayKey = layer.keys.indexOf("oneway")
@@ -153,6 +168,15 @@ fun parseVectorTile(data: ByteArray): VectorTile? {
     return VectorTile(
         extent, water, parks, rivers, roads, names, oneway.map { it.toBooleanArray() }, landAreas, buildings,
     )
+}
+
+/** Altura declarada en metros; si falta, estima 3 m por nivel o usa 9 m para no perder volumen. */
+private fun parseBuildingHeight(height: String?, levels: String?): Float {
+    val parsed = height?.trim()?.removeSuffix("m")?.trim()?.toFloatOrNull()
+    if (parsed != null && parsed.isFinite() && parsed > 0f) return parsed.coerceIn(3f, 120f)
+    val count = levels?.trim()?.toFloatOrNull()
+    if (count != null && count.isFinite() && count > 0f) return (count * 3f).coerceIn(3f, 120f)
+    return 9f
 }
 
 private val USED_LAYERS = setOf("water", "landcover", "landuse", "building", "waterway", "transportation", "transportation_name")
