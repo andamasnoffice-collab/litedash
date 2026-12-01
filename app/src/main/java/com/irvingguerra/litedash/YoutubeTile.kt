@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -241,7 +242,8 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
                 .background(Color.Black),
         ) {
             AndroidView(
-                modifier = Modifier.fillMaxSize(),
+                // Keep the WebView instance for reuse, but remove its viewport entirely while moving.
+                modifier = if (moving) Modifier.size(0.dp) else Modifier.fillMaxSize(),
                 factory = { ctx ->
                     WebView(ctx).apply {
                         webViewRef.value = this
@@ -282,20 +284,15 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
             )
 
             if (moving) {
-                Box(
+                Label(
+                    androidx.compose.ui.res.stringResource(R.string.youtube_parked),
+                    Typography.body,
+                    Color.White,
+                    maxLines = 3,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0xF20B0E12)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Label(
-                        androidx.compose.ui.res.stringResource(R.string.youtube_parked),
-                        Typography.body,
-                        Color.White,
-                        maxLines = 3,
-                        modifier = Modifier.padding(18.dp),
-                    )
-                }
+                        .align(Alignment.Center)
+                        .padding(18.dp),
+                )
             }
         }
     }
