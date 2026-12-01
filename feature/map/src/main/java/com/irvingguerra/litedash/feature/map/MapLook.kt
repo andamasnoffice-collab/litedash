@@ -11,6 +11,9 @@ enum class MapOrientation(val stored: String) { NORTH("north"), HEADING("heading
 /** Automático (cerca: unas calles) o fijo (cerca = calles, lejos = colonias). */
 enum class MapZoom(val stored: String, val level: Int?) { AUTO("auto", null), NEAR("near", 17), MID("mid", 16), FAR("far", 15) }
 
+/** Perspectiva del mapa en vista normal; la guía de navegación conserva su inclinación automática. */
+enum class MapTilt(val stored: String, val degrees: Int) { FLAT("flat", 0), GENTLE("gentle", 25), MEDIUM("medium", 35), STEEP("steep", 50) }
+
 /** Los colores: como el tema de LiteDash (día y noche), o siempre claros u oscuros. */
 enum class MapStyle(val stored: String) { THEME("theme"), LIGHT("light"), DARK("dark") }
 
@@ -29,6 +32,7 @@ enum class MapPalettes(val stored: String) { FACTORY("factory"), INTERFACE("inte
 data class MapLook(
     val orientation: MapOrientation = MapOrientation.NORTH,
     val zoom: MapZoom = MapZoom.AUTO,
+    val tilt: MapTilt = MapTilt.FLAT,
     val style: MapStyle = MapStyle.THEME,
     val palette: MapPalettes = MapPalettes.FACTORY,
     /** El color propio (RGB) de [MapPalettes.CUSTOM]; se guarda aunque se elija otra paleta. null = aún ninguno. */
@@ -46,6 +50,7 @@ data class MapLook(
     fun encode(): String = listOfNotNull(
         orientation.takeIf { it != MapOrientation.NORTH }?.let { "$ORIENTATION=${it.stored}" },
         zoom.takeIf { it != MapZoom.AUTO }?.let { "$ZOOM=${it.stored}" },
+        tilt.takeIf { it != MapTilt.FLAT }?.let { "$TILT=${it.stored}" },
         style.takeIf { it != MapStyle.THEME }?.let { "$STYLE=${it.stored}" },
         palette.takeIf { it != MapPalettes.FACTORY }?.let { "$PALETTE=${it.stored}" },
         custom?.let { "$CUSTOM=" + (it and 0xFFFFFF).toString(16).padStart(6, '0') },
@@ -68,6 +73,7 @@ data class MapLook(
     companion object {
         private const val ORIENTATION = "orientation"
         private const val ZOOM = "zoom"
+        private const val TILT = "tilt"
         private const val STYLE = "style"
         private const val PALETTE = "palette"
         private const val CUSTOM = "color"
@@ -81,6 +87,7 @@ data class MapLook(
             return MapLook(
                 orientation = MapOrientation.entries.firstOrNull { it.stored == f[ORIENTATION] } ?: MapOrientation.NORTH,
                 zoom = MapZoom.entries.firstOrNull { it.stored == f[ZOOM] } ?: MapZoom.AUTO,
+                tilt = MapTilt.entries.firstOrNull { it.stored == f[TILT] } ?: MapTilt.FLAT,
                 style = MapStyle.entries.firstOrNull { it.stored == f[STYLE] } ?: MapStyle.THEME,
                 palette = MapPalettes.entries.firstOrNull { it.stored == f[PALETTE] } ?: MapPalettes.FACTORY,
                 custom = f[CUSTOM]?.toIntOrNull(16)?.takeIf { it in 0..0xFFFFFF },
