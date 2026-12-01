@@ -580,56 +580,99 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
 }
 
 
-/** Icono superior de un auto para señalar la posición GPS; transparente y orientado hacia delante. */
+/** Marker 3D blanco inspirado en una Honda Freed GB3, vista desde arriba y con el frente hacia arriba. */
 private fun createLocationCarMarker(): Bitmap {
-    val bitmap = Bitmap.createBitmap(128, 192, Bitmap.Config.ARGB_8888)
+    val bitmap = Bitmap.createBitmap(160, 224, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    // Sombra suave debajo de la carrocería.
-    paint.color = 0x55000000
-    canvas.drawRoundRect(RectF(22f, 17f, 106f, 180f), 34f, 34f, paint)
-    // Neumáticos.
-    paint.color = 0xFF171B22.toInt()
-    canvas.drawRoundRect(RectF(10f, 47f, 30f, 91f), 7f, 7f, paint)
-    canvas.drawRoundRect(RectF(98f, 47f, 118f, 91f), 7f, 7f, paint)
-    canvas.drawRoundRect(RectF(10f, 128f, 30f, 170f), 7f, 7f, paint)
-    canvas.drawRoundRect(RectF(98f, 128f, 118f, 170f), 7f, 7f, paint)
-    // Carrocería con capó elevado y laterales redondeados.
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    // Sombra de contacto para separar el vehículo del mapa.
+    p.color = 0x66000000
+    p.setShadowLayer(9f, 0f, 7f, 0x88000000.toInt())
+    canvas.drawRoundRect(RectF(28f, 17f, 132f, 211f), 36f, 36f, p)
+    p.clearShadowLayer()
+
+    // Neumáticos y pasos de rueda.
+    p.color = 0xFF171B20.toInt()
+    canvas.drawRoundRect(RectF(12f, 49f, 34f, 91f), 8f, 8f, p)
+    canvas.drawRoundRect(RectF(126f, 49f, 148f, 91f), 8f, 8f, p)
+    canvas.drawRoundRect(RectF(12f, 151f, 34f, 193f), 8f, 8f, p)
+    canvas.drawRoundRect(RectF(126f, 151f, 148f, 193f), 8f, 8f, p)
+    p.color = 0xFF69727C.toInt()
+    canvas.drawRoundRect(RectF(15f, 57f, 31f, 83f), 5f, 5f, p)
+    canvas.drawRoundRect(RectF(129f, 57f, 145f, 83f), 5f, 5f, p)
+    canvas.drawRoundRect(RectF(15f, 159f, 31f, 185f), 5f, 5f, p)
+    canvas.drawRoundRect(RectF(129f, 159f, 145f, 185f), 5f, 5f, p)
+
+    // Silueta alta y compacta de un monovolumen Freed: frontal corto, cabina amplia y parte trasera vertical.
     val body = Path().apply {
-        moveTo(42f, 8f)
-        cubicTo(34f, 8f, 29f, 18f, 25f, 34f)
-        lineTo(17f, 66f)
-        lineTo(17f, 151f)
-        cubicTo(17f, 174f, 27f, 184f, 43f, 184f)
-        lineTo(85f, 184f)
-        cubicTo(101f, 184f, 111f, 174f, 111f, 151f)
-        lineTo(111f, 66f)
-        lineTo(103f, 34f)
-        cubicTo(99f, 18f, 94f, 8f, 86f, 8f)
+        moveTo(55f, 10f)
+        cubicTo(42f, 11f, 34f, 21f, 30f, 39f)
+        lineTo(23f, 72f)
+        lineTo(22f, 174f)
+        cubicTo(22f, 198f, 33f, 211f, 52f, 213f)
+        lineTo(108f, 213f)
+        cubicTo(127f, 211f, 138f, 198f, 138f, 174f)
+        lineTo(137f, 72f)
+        lineTo(130f, 39f)
+        cubicTo(126f, 21f, 118f, 11f, 105f, 10f)
         close()
     }
-    paint.color = 0xFF2587E8.toInt()
-    canvas.drawPath(body, paint)
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = 4f
-    paint.color = 0xFFEAF5FF.toInt()
-    canvas.drawPath(body, paint)
-    paint.style = Paint.Style.FILL
-    // Kaca depan dan belakang.
-    paint.color = 0xFF17364F.toInt()
-    canvas.drawRoundRect(RectF(31f, 37f, 97f, 79f), 12f, 12f, paint)
-    canvas.drawRoundRect(RectF(31f, 129f, 97f, 160f), 10f, 10f, paint)
-    // Atap.
-    paint.color = 0xFF3FA2F4.toInt()
-    canvas.drawRoundRect(RectF(29f, 83f, 99f, 124f), 10f, 10f, paint)
-    // Lampu depan.
-    paint.color = 0xFFFFF3C4.toInt()
-    canvas.drawRoundRect(RectF(25f, 15f, 43f, 23f), 4f, 4f, paint)
-    canvas.drawRoundRect(RectF(85f, 15f, 103f, 23f), 4f, 4f, paint)
-    // Lampu belakang.
-    paint.color = 0xFFFF5555.toInt()
-    canvas.drawRoundRect(RectF(24f, 169f, 43f, 177f), 4f, 4f, paint)
-    canvas.drawRoundRect(RectF(85f, 169f, 104f, 177f), 4f, 4f, paint)
+    // Borde inferior y carrocería blanca con volumen lateral.
+    p.color = 0xFF9DA5AE.toInt()
+    canvas.drawPath(body, p)
+    canvas.save()
+    canvas.translate(0f, -3f)
+    p.color = 0xFFF7F8FA.toInt()
+    canvas.drawPath(body, p)
+    canvas.restore()
+
+    // Capó delantero con reflejo y parrilla discreta.
+    p.color = 0xFFE5E9ED.toInt()
+    canvas.drawRoundRect(RectF(42f, 19f, 118f, 49f), 13f, 13f, p)
+    p.color = 0xFFB8C0C9.toInt()
+    canvas.drawRoundRect(RectF(61f, 24f, 99f, 31f), 3f, 3f, p)
+    p.color = 0xFF303943.toInt()
+    canvas.drawRoundRect(RectF(64f, 34f, 96f, 41f), 3f, 3f, p)
+
+    // Parabrisas amplio y cristales laterales oscuros.
+    p.color = 0xFF243D52.toInt()
+    canvas.drawRoundRect(RectF(38f, 51f, 122f, 91f), 12f, 12f, p)
+    canvas.drawRoundRect(RectF(35f, 99f, 49f, 153f), 6f, 6f, p)
+    canvas.drawRoundRect(RectF(111f, 99f, 125f, 153f), 6f, 6f, p)
+    canvas.drawRoundRect(RectF(38f, 160f, 122f, 190f), 9f, 9f, p)
+    // Reflejos de cristal para dar sensación de volumen 3D.
+    p.color = 0xFF66849A.toInt()
+    canvas.drawRoundRect(RectF(43f, 55f, 58f, 85f), 5f, 5f, p)
+    canvas.drawRoundRect(RectF(43f, 164f, 57f, 185f), 4f, 4f, p)
+
+    // Techo blanco elevado, separado por molduras.
+    p.color = 0xFFD5DAE0.toInt()
+    canvas.drawRoundRect(RectF(48f, 94f, 112f, 157f), 10f, 10f, p)
+    p.color = 0xFFFDFDFE.toInt()
+    canvas.drawRoundRect(RectF(51f, 96f, 109f, 154f), 8f, 8f, p)
+    p.color = 0xFFB9C2CB.toInt()
+    p.strokeWidth = 2f
+    canvas.drawLine(80f, 98f, 80f, 152f, p)
+    canvas.drawLine(49f, 125f, 111f, 125f, p)
+
+    // Espejos laterales, luces delanteras y traseras.
+    p.color = 0xFFE9EDF1.toInt()
+    canvas.drawRoundRect(RectF(17f, 47f, 34f, 65f), 5f, 5f, p)
+    canvas.drawRoundRect(RectF(126f, 47f, 143f, 65f), 5f, 5f, p)
+    p.color = 0xFFFFF4D6.toInt()
+    canvas.drawRoundRect(RectF(34f, 14f, 58f, 23f), 4f, 4f, p)
+    canvas.drawRoundRect(RectF(102f, 14f, 126f, 23f), 4f, 4f, p)
+    p.color = 0xFFE84B4B.toInt()
+    canvas.drawRoundRect(RectF(28f, 192f, 47f, 204f), 4f, 4f, p)
+    canvas.drawRoundRect(RectF(113f, 192f, 132f, 204f), 4f, 4f, p)
+
+    // Contorno fino para mantener legibilidad sobre cualquier color del mapa.
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = 2.2f
+    p.color = 0xFF8D969F.toInt()
+    canvas.drawPath(body, p)
+    p.style = Paint.Style.FILL
     return bitmap
 }
 
