@@ -177,8 +177,35 @@ class VectorTiles(
         }
         // A escala real (la vista de tu auto) solo calles: sin manzanas, parques ni agua.
         if (realRoadDp <= 0f) {
+            // Land use gives the base map visible urban and natural color zones.
+            for (feature in t.landAreas) {
+                val color = when (feature.type) {
+                    LandAreaType.RESIDENTIAL -> palette.residential
+                    LandAreaType.COMMERCIAL -> palette.commercial
+                    LandAreaType.INDUSTRIAL -> palette.industrial
+                    LandAreaType.FARMLAND -> palette.farmland
+                    LandAreaType.GRASS -> palette.grass
+                    LandAreaType.WOOD, LandAreaType.PARK -> palette.park
+                    LandAreaType.OTHER -> palette.land
+                }
+                fill.color = color
+                if (feature.shape.touches(l, tp, r, b)) canvas.drawPath(feature.shape.toPath(path, close = true), fill)
+            }
             area(t.parks, palette.park)
             area(t.water, palette.water)
+            if (z >= BUILDING_ZOOM) {
+                fill.color = palette.building
+                val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = palette.buildingEdge
+                    style = Paint.Style.STROKE
+                    strokeWidth = 0.7f * density / scale
+                }
+                for (building in t.buildings) if (building.touches(l, tp, r, b)) {
+                    val shapePath = building.toPath(path, close = true)
+                    canvas.drawPath(shapePath, fill)
+                    canvas.drawPath(shapePath, edge)
+                }
+            }
         }
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -292,6 +319,7 @@ class VectorTiles(
     private companion object {
         /** Las calles de servicio (estacionamientos, privadas) desde este zoom. */
         const val SERVICE_ZOOM = 15
+        const val BUILDING_ZOOM = 16
         /** Los tipos de calle en el orden de dibujo (de las chicas a las grandes), con y sin las de servicio. */
         val TIERS_ALL = RoadTier.entries.reversed()
         val TIERS_NO_SERVICE = TIERS_ALL.filter { it != RoadTier.SERVICE }
