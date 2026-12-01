@@ -19,6 +19,15 @@ class MapPalette(
     val label: Int,
     val halo: Int,
 ) {
+    private val darkMap get() = luminance(land) < 0.2
+    val residential: Int get() = if (darkMap) 0xFF26394A.toInt() else 0xFFE9E3D8.toInt()
+    val commercial: Int get() = if (darkMap) 0xFF493B46.toInt() else 0xFFF0D9C8.toInt()
+    val industrial: Int get() = if (darkMap) 0xFF3C414A.toInt() else 0xFFE0DED9.toInt()
+    val farmland: Int get() = if (darkMap) 0xFF34483C.toInt() else 0xFFE8E4C8.toInt()
+    val grass: Int get() = if (darkMap) 0xFF294638.toInt() else 0xFFDDE9CC.toInt()
+    val building: Int get() = if (darkMap) 0xFF39495A.toInt() else 0xFFD8D4CE.toInt()
+    val buildingEdge: Int get() = if (darkMap) 0xFF536477.toInt() else 0xFFB9B3AA.toInt()
+
     companion object {
         // Valores de Horizon Maps (GPL-3.0), `MapBinding.recolourClassic` y `OfflineMap.kt`.
         val NIGHT = MapPalette(
