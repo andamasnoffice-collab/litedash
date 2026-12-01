@@ -87,20 +87,13 @@ fun parseVectorTile(data: ByteArray): VectorTile? {
             val classKey = layer.keys.indexOf("class")
             when (layer.name) {
                 "water" -> layer.features.forEach { f -> if (f.type == POLYGON && f.value(layer, classKey) != "swimming_pool") water += f.shape() }
-                // Los parques de la ciudad y los bosques (la capa "park" son zonas protegidas o históricas
-                // enteras: el Centro Histórico salía todo verde).
-                "landcover" -> {
-                    val subclassKey = layer.keys.indexOf("subclass")
-                    layer.features.forEach { f ->
-                        if (f.type == POLYGON && (f.value(layer, subclassKey) == "park" || f.value(layer, classKey) == "wood")) parks += f.shape()
-                    }
-                }
+                // Una sola pasada: clasifica cobertura del suelo y separa parques/bosques del resto.
+                // La capa "park" no se pinta entera para evitar teñir zonas históricas completas.
                 "landcover" -> {
                     val subclassKey = layer.keys.indexOf("subclass")
                     layer.features.forEach { f ->
                         if (f.type != POLYGON) return@forEach
-                        val subclass = f.value(layer, subclassKey)
-                        val type = when (subclass ?: f.value(layer, classKey)) {
+                        val type = when (f.value(layer, subclassKey) ?: f.value(layer, classKey)) {
                             "park" -> LandAreaType.PARK
                             "wood", "forest" -> LandAreaType.WOOD
                             "grass", "grassland", "meadow" -> LandAreaType.GRASS
