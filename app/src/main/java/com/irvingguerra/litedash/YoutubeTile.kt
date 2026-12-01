@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -181,9 +180,9 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
                     .clickable(enabled = !moving) { searchVideos() }
                     .padding(horizontal = 12.dp, vertical = 9.dp),
             )
-            if (currentId != null) {
+            currentId?.let { id ->
                 Label(
-                    if (favorites.contains(currentId)) "★" else "☆",
+                    if (favorites.contains(id)) "★" else "☆",
                     Typography.body,
                     Color(0xFFFFD166),
                     maxLines = 1,
