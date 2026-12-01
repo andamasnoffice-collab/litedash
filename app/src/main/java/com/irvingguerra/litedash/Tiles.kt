@@ -87,6 +87,8 @@ val TileSpecs = listOf(
     TileSpec(TileTypes.ROAD, R.string.tile_road, SizeLimits(4, 4), 10 to 6, R.string.tile_road_help),
     TileSpec(TileTypes.IMAGE, R.string.tile_image, SizeLimits(4, 2), 6 to 4, R.string.tile_image_help),
     TileSpec(TileTypes.MUSIC, R.string.tile_music, SizeLimits(6, 2), 8 to 2, R.string.tile_music_help),
+    // YouTube needs enough room for the official 16:9 embedded player.
+    TileSpec(TileTypes.YOUTUBE, R.string.tile_youtube, SizeLimits(10, 8), 12 to 8, R.string.tile_youtube_help),
     TileSpec(TileTypes.RADIO, R.string.tile_radio, SizeLimits(6, 2), 8 to 2, R.string.tile_radio_help),
     // También hace lo del widget Navegar (hasta la 1.4.68): en una fila se ve como él (vuelta, Casa, Trabajo).
     TileSpec(TileTypes.MAP, R.string.tile_map, SizeLimits(4, 2), 6 to 4, R.string.tile_map_help),
