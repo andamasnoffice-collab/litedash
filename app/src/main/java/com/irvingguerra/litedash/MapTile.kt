@@ -2,6 +2,10 @@ package com.irvingguerra.litedash
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.os.Build
 import android.os.StatFs
 import android.os.storage.StorageManager
@@ -473,9 +477,11 @@ private fun LiveMap(
             Label(stringResource(R.string.map_waiting), Typography.body, c.textMuted, maxLines = 2, modifier = Modifier.align(Alignment.Center).padding(16.dp))
             return@BoxWithConstraints
         }
+        val locationMarker = remember { createLocationCarMarker().asImageBitmap() }
         MapCanvas(
             store, position.latitude, position.longitude, d.trip.bearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
             active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, fixedZoom = fixedZoom, focus = focus,
+            marker = locationMarker,
         )
         // Con la tarjeta de un lugar abajo a la izquierda, lo de aquí estorba (al cerrarla vuelve a ti).
         if (!overlay) return@BoxWithConstraints
@@ -571,6 +577,60 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
             )
         }
     }
+}
+
+
+/** Icono superior de un auto para señalar la posición GPS; transparente y orientado hacia delante. */
+private fun createLocationCarMarker(): Bitmap {
+    val bitmap = Bitmap.createBitmap(128, 192, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    // Sombra suave debajo de la carrocería.
+    paint.color = 0x55000000
+    canvas.drawRoundRect(RectF(22f, 17f, 106f, 180f), 34f, 34f, paint)
+    // Neumáticos.
+    paint.color = 0xFF171B22.toInt()
+    canvas.drawRoundRect(RectF(10f, 47f, 30f, 91f), 7f, 7f, paint)
+    canvas.drawRoundRect(RectF(98f, 47f, 118f, 91f), 7f, 7f, paint)
+    canvas.drawRoundRect(RectF(10f, 128f, 30f, 170f), 7f, 7f, paint)
+    canvas.drawRoundRect(RectF(98f, 128f, 118f, 170f), 7f, 7f, paint)
+    // Carrocería con capó elevado y laterales redondeados.
+    val body = Path().apply {
+        moveTo(42f, 8f)
+        cubicTo(34f, 8f, 29f, 18f, 25f, 34f)
+        lineTo(17f, 66f)
+        lineTo(17f, 151f)
+        cubicTo(17f, 174f, 27f, 184f, 43f, 184f)
+        lineTo(85f, 184f)
+        cubicTo(101f, 184f, 111f, 174f, 111f, 151f)
+        lineTo(111f, 66f)
+        lineTo(103f, 34f)
+        cubicTo(99f, 18f, 94f, 8f, 86f, 8f)
+        close()
+    }
+    paint.color = 0xFF2587E8.toInt()
+    canvas.drawPath(body, paint)
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 4f
+    paint.color = 0xFFEAF5FF.toInt()
+    canvas.drawPath(body, paint)
+    paint.style = Paint.Style.FILL
+    // Kaca depan dan belakang.
+    paint.color = 0xFF17364F.toInt()
+    canvas.drawRoundRect(RectF(31f, 37f, 97f, 79f), 12f, 12f, paint)
+    canvas.drawRoundRect(RectF(31f, 129f, 97f, 160f), 10f, 10f, paint)
+    // Atap.
+    paint.color = 0xFF3FA2F4.toInt()
+    canvas.drawRoundRect(RectF(29f, 83f, 99f, 124f), 10f, 10f, paint)
+    // Lampu depan.
+    paint.color = 0xFFFFF3C4.toInt()
+    canvas.drawRoundRect(RectF(25f, 15f, 43f, 23f), 4f, 4f, paint)
+    canvas.drawRoundRect(RectF(85f, 15f, 103f, 23f), 4f, 4f, paint)
+    // Lampu belakang.
+    paint.color = 0xFFFF5555.toInt()
+    canvas.drawRoundRect(RectF(24f, 169f, 43f, 177f), 4f, 4f, paint)
+    canvas.drawRoundRect(RectF(85f, 169f, 104f, 177f), 4f, 4f, paint)
+    return bitmap
 }
 
 /** Sin hueco medido todavía: toda la pantalla. */
