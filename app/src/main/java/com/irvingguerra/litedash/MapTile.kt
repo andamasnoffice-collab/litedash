@@ -479,7 +479,7 @@ private fun LiveMap(
             Label(stringResource(R.string.map_waiting), Typography.body, c.textMuted, maxLines = 2, modifier = Modifier.align(Alignment.Center).padding(16.dp))
             return@BoxWithConstraints
         }
-        val locationMarker = remember { createLocationCarMarker().asImageBitmap() }
+        val locationMarker = rememberLocationCarMarker(d) ?: remember { createLocationCarMarker().asImageBitmap() }
         MapCanvas(
             store, position.latitude, position.longitude, d.trip.bearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
             active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, fixedZoom = fixedZoom, focus = focus,
@@ -548,7 +548,7 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
     val store = rememberTileStore(d, look, c.dark, BACKDROP_KEY)
     val camera = sharedMapCamera(BACKDROP_KEY)
     // Gunakan marker Honda Freed yang sama dengan widget peta; jika null, MapCanvas menampilkan segitiga standar.
-    val locationMarker = remember { createLocationCarMarker().asImageBitmap() }
+    val locationMarker = rememberLocationCarMarker(d) ?: remember { createLocationCarMarker().asImageBitmap() }
     val position = d.trip.position ?: return
     val kmh = d.bus.watch(Signal.SPEED)
     val navigating = d.navigation.instruction != null
@@ -704,6 +704,21 @@ internal fun createLocationCarMarker(): Bitmap {
 
 /** Sin hueco medido todavía: toda la pantalla. */
 private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
+
+/**
+ * Marcador 3D del mapa: usa el modelo seleccionado (o el sedán 3D genérico) y lo prepara fuera del hilo principal.
+ * La vista trasera apunta hacia delante; el mapa gira debajo del vehículo, como en la navegación.
+ */
+@Composable
+private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap? {
+    val car = d.cars.pkg(d.prefs.carModel)
+    val paint = d.prefs.carPaint
+    val marker by produceState<ImageBitmap?>(null, car, paint) {
+        value = d.cars.snapshot(car, paint, MARKER_PX, turn = REAR_TURN, floor = false)
+            ?.let { withContext(Dispatchers.Default) { it.solidPart().asImageBitmap() } }
+    }
+    return marker
+}
 
 /** Tu auto de espaldas para ponerlo sobre el mapa ([car] null = sin auto: la flecha); se dibuja y recorta fuera del hilo principal. */
 @Composable
