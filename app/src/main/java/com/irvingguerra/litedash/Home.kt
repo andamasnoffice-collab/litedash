@@ -2,6 +2,7 @@ package com.irvingguerra.litedash
 
 import android.content.Context
 import android.content.Intent
+import android.location.Geocoder
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -129,6 +130,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+import java.util.Locale
 
 /**
  * Lo que se ve en grande sobre el tablero, a pantalla completa (la barra de apps se queda): crece desde su widget
@@ -1198,7 +1200,7 @@ private fun Parked(d: Dependencies, onWake: () -> Unit) {
     }
 }
 
-internal const val PARK_AFTER_MS = 5 * 60_000L
+internal const val PARK_AFTER_MS = 15 * 60_000L
 
 /** Lo que se asoma la barra oculta tras un toque en un hueco del inicio, y lo que tarda en aparecer o irse. */
 private const val BAR_PEEK_MS = 5_000L
