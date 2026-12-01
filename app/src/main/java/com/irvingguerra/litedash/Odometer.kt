@@ -147,18 +147,6 @@ class OdometerRepository(context: Context) {
         persistReading()
     }
 
-    /** Only for a verified total-odometer PID, never distance-since-MIL. */
-    fun setVerifiedObdOdometer(totalKm: Double) {
-        require(totalKm.isFinite() && totalKm >= 0.0) { "Odometer OBD tidak valid." }
-        if (!reading.initialized || totalKm < reading.totalKm) return
-        reading = reading.copy(
-            totalKm = totalKm,
-            source = OdometerSource.OBD,
-            updatedAt = System.currentTimeMillis(),
-        )
-        persistReading()
-    }
-
     /** Add a preset or user-defined service, including a custom description and kilometre interval. */
     fun addService(
         title: String,
