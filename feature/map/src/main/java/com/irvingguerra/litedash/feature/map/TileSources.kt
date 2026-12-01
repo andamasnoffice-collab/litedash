@@ -200,10 +200,31 @@ class VectorTiles(
                     style = Paint.Style.STROKE
                     strokeWidth = 0.7f * density / scale
                 }
-                for (building in t.buildings) if (building.touches(l, tp, r, b)) {
-                    val shapePath = building.toPath(path, close = true)
-                    canvas.drawPath(shapePath, fill)
-                    canvas.drawPath(shapePath, edge)
+                // Extrusión isométrica ligera: primero la cara lateral desplazada, después la cubierta.
+                // El desplazamiento se expresa en píxeles de la tesela para mantener altura visual al cambiar el zoom.
+                val side = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = palette.buildingSide
+                    style = Paint.Style.FILL
+                }
+                val roof = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = palette.building
+                    style = Paint.Style.FILL
+                }
+                val roofEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = palette.buildingEdge
+                    style = Paint.Style.STROKE
+                    strokeWidth = 0.7f * density / scale
+                }
+                val extrusionPx = (2.2f * density * zoomFactor).coerceIn(2f, 12f)
+                val dx = extrusionPx * 0.55f / scale
+                val dy = extrusionPx * 0.85f / scale
+                val shifted = Path()
+                for (building in t.buildings) if (building.touches(l - dx, tp - dy, r, b)) {
+                    val footprint = building.toPath(path, close = true)
+                    footprint.offset(dx, dy, shifted)
+                    canvas.drawPath(shifted, side)
+                    canvas.drawPath(footprint, roof)
+                    canvas.drawPath(footprint, roofEdge)
                 }
             }
         }
