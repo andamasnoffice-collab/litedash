@@ -51,7 +51,7 @@ import com.irvingguerra.litedash.core.ui.Typography
  * Search results stay on YouTube; selected watch links are opened in the official IFrame player.
  * Video playback is paused and covered whenever the vehicle speed exceeds the parked threshold.
  */
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
 fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
     val context = androidx.compose.ui.platform.LocalContext.current
