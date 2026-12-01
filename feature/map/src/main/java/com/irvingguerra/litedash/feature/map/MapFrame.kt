@@ -544,15 +544,15 @@ internal class MapFrame : ScreenPoint {
 }
 
 /**
- * Ancho del marcador del auto (dp): 12 % del lado corto, entre 52 y 128 dp y nunca más del 24 % del hueco.
+ * Ancho del marcador del auto (dp): 6 % del lado corto, entre 28 y 64 dp y nunca más del 12 % del hueco.
  */
 fun markerWidthDp(shortSideDp: Float): Float =
     (shortSideDp * MARKER_SHARE).coerceIn(MARKER_MIN_DP, MARKER_MAX_DP).coerceAtMost(shortSideDp * MARKER_MAX_SHARE)
 
-private const val MARKER_SHARE = 0.12f
-private const val MARKER_MAX_SHARE = 0.24f
-private const val MARKER_MIN_DP = 52f
-private const val MARKER_MAX_DP = 128f
+private const val MARKER_SHARE = 0.06f
+private const val MARKER_MAX_SHARE = 0.12f
+private const val MARKER_MIN_DP = 28f
+private const val MARKER_MAX_DP = 64f
 
 /** Puntos seguidos fuera del alcance para dejar de revisar (la ruta ya se fue lejos). */
 private const val ROUTE_OUT_POINTS = 1500
