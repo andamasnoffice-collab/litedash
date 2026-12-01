@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -279,6 +280,8 @@ private fun ArrowView(
             return@BoxWithConstraints
         }
         val onRoute = s != null && !s.offRoute
+        // Samakan penanda posisi dengan peta utama dan background: jangan kembali ke segitiga GPS.
+        val locationMarker = remember { createLocationCarMarker().asImageBitmap() }
         MapCanvas(
             store, if (onRoute) s.lat else position.latitude, if (onRoute) s.lon else position.longitude,
             youBearing(d, session, s), kmh, look, Modifier.fillMaxSize(), camera,
@@ -286,7 +289,7 @@ private fun ArrowView(
             active = active, onTap = onTap,
             turnAhead = onRoute && turnAhead(session.route, s),
             route = session.route.points, routeDone = s?.let { it.point + it.fraction } ?: 0f,
-            focus = view,
+            focus = view, marker = locationMarker,
         )
     }
 }
