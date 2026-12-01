@@ -348,7 +348,7 @@ class VectorTiles(
     private companion object {
         /** Las calles de servicio (estacionamientos, privadas) desde este zoom. */
         const val SERVICE_ZOOM = 15
-        const val BUILDING_ZOOM = 16
+        const val BUILDING_ZOOM = 15
         /** Los tipos de calle en el orden de dibujo (de las chicas a las grandes), con y sin las de servicio. */
         val TIERS_ALL = RoadTier.entries.reversed()
         val TIERS_NO_SERVICE = TIERS_ALL.filter { it != RoadTier.SERVICE }
