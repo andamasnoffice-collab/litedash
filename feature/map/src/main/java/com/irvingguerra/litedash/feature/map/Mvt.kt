@@ -1,9 +1,8 @@
 package com.irvingguerra.litedash.feature.map
 
 /**
- * Lo poco que el mapa minimalista necesita de una tesela vectorial (formato Mapbox Vector Tile,
- * esquema OpenMapTiles): agua y parques (áreas), ríos (líneas), calles por tipo y sus
- * nombres. Todo lo demás (edificios, negocios, números de casa…) se salta sin leerlo. Coordenadas en unidades de [extent].
+ * Datos cartográficos usados para dibujar teselas vectoriales OpenMapTiles: zonas de uso de suelo,
+ * cobertura vegetal, edificios, agua, ríos, calles y nombres. Coordenadas en unidades de [extent].
  */
 class VectorTile(
     val extent: Int,
@@ -15,7 +14,13 @@ class VectorTile(
     val names: List<RoadName>,
     /** De un solo sentido, por [RoadTier.ordinal] y en el orden de [roads] (las de doble sentido llevan raya amarilla). */
     val oneway: List<BooleanArray> = roads.map { BooleanArray(it.size) },
+    val landAreas: List<LandArea> = emptyList(),
+    val buildings: List<Shape> = emptyList(),
 )
+
+enum class LandAreaType { RESIDENTIAL, COMMERCIAL, INDUSTRIAL, FARMLAND, GRASS, WOOD, PARK, OTHER }
+
+class LandArea(val type: LandAreaType, val shape: Shape)
 
 /** Una calle con nombre (capa `transportation_name`): su trazo y su tipo. */
 class RoadName(val name: String, val tier: RoadTier, val shape: Shape)
@@ -60,6 +65,8 @@ fun roadTier(osmClass: String?): RoadTier? = when (osmClass) {
 fun parseVectorTile(data: ByteArray): VectorTile? {
     val water = ArrayList<Shape>()
     val parks = ArrayList<Shape>()
+    val landAreas = ArrayList<LandArea>()
+    val buildings = ArrayList<Shape>()
     val rivers = ArrayList<Shape>()
     val roads = List(RoadTier.entries.size) { ArrayList<Shape>() }
     val oneway = List(RoadTier.entries.size) { ArrayList<Boolean>() }
@@ -88,6 +95,38 @@ fun parseVectorTile(data: ByteArray): VectorTile? {
                         if (f.type == POLYGON && (f.value(layer, subclassKey) == "park" || f.value(layer, classKey) == "wood")) parks += f.shape()
                     }
                 }
+                "landcover" -> {
+                    val subclassKey = layer.keys.indexOf("subclass")
+                    layer.features.forEach { f ->
+                        if (f.type != POLYGON) return@forEach
+                        val subclass = f.value(layer, subclassKey)
+                        val type = when (subclass ?: f.value(layer, classKey)) {
+                            "park" -> LandAreaType.PARK
+                            "wood", "forest" -> LandAreaType.WOOD
+                            "grass", "grassland", "meadow" -> LandAreaType.GRASS
+                            "farmland", "orchard", "vineyard" -> LandAreaType.FARMLAND
+                            else -> LandAreaType.OTHER
+                        }
+                        val shape = f.shape()
+                        if (type == LandAreaType.PARK || type == LandAreaType.WOOD) parks += shape
+                        else if (type != LandAreaType.OTHER) landAreas += LandArea(type, shape)
+                    }
+                }
+                "landuse" -> layer.features.forEach { f ->
+                    if (f.type != POLYGON) return@forEach
+                    val type = when (f.value(layer, classKey)) {
+                        "residential" -> LandAreaType.RESIDENTIAL
+                        "commercial", "retail", "education", "hospital" -> LandAreaType.COMMERCIAL
+                        "industrial", "railway" -> LandAreaType.INDUSTRIAL
+                        "farmland", "orchard", "vineyard" -> LandAreaType.FARMLAND
+                        "grass", "meadow", "cemetery" -> LandAreaType.GRASS
+                        "park" -> LandAreaType.PARK
+                        "wood" -> LandAreaType.WOOD
+                        else -> LandAreaType.OTHER
+                    }
+                    if (type != LandAreaType.OTHER) landAreas += LandArea(type, f.shape())
+                }
+                "building" -> layer.features.forEach { f -> if (f.type == POLYGON) buildings += f.shape() }
                 "waterway" -> layer.features.forEach { f -> if (f.type == LINE && f.value(layer, classKey) in RIVERS) rivers += f.shape() }
                 "transportation" -> {
                     val onewayKey = layer.keys.indexOf("oneway")
@@ -119,11 +158,11 @@ fun parseVectorTile(data: ByteArray): VectorTile? {
     }
     if (layers == 0 && data.isNotEmpty()) return null
     return VectorTile(
-        extent, water, parks, rivers, roads, names, oneway.map { it.toBooleanArray() },
+        extent, water, parks, rivers, roads, names, oneway.map { it.toBooleanArray() }, landAreas, buildings,
     )
 }
 
-private val USED_LAYERS = setOf("water", "landcover", "waterway", "transportation", "transportation_name")
+private val USED_LAYERS = setOf("water", "landcover", "landuse", "building", "waterway", "transportation", "transportation_name")
 private val RIVERS = setOf("river", "canal")
 
 private class Layer(val name: String, val extent: Int, val keys: List<String>, val values: List<String?>, val features: List<Feature>)
