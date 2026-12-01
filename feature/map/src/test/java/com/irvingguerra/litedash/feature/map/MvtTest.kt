@@ -12,7 +12,7 @@ class MvtTest {
     @Test
     fun readsRoadsWaterAndSkipsTheRest() {
         val tile = message {
-            // Edificios: ya no se leen.
+            // La altura del edificio se conserva para la extrusión 3D.
             bytes(3, layer("building", keys = listOf("render_height"), values = listOf("12"), features = listOf(feature(3, listOf(0, 0), square()))))
             // Una calle primaria de (10, 20) a (110, 20) y luego a (110, 70), y una vereda (no se dibuja).
             bytes(3, layer(
@@ -34,6 +34,24 @@ class MvtTest {
         assertEquals(1, t.water.size)
         assertEquals(4, t.water[0].points.size / 2)
         assertTrue(t.parks.isEmpty())
+    }
+
+    @Test
+    fun readsBuildingHeightAndFallsBackToLevels() {
+        val tile = message {
+            bytes(3, layer(
+                "building",
+                keys = listOf("render_height", "building:levels"),
+                values = listOf("18", "4"),
+                features = listOf(
+                    feature(3, listOf(0, 0), square()),
+                    feature(3, listOf(1, 1), square()),
+                ),
+            ))
+        }
+        val buildings = parseVectorTile(tile)!!.buildings
+        assertEquals(18f, buildings[0].heightMeters, 0f)
+        assertEquals(12f, buildings[1].heightMeters, 0f)
     }
 
     @Test
