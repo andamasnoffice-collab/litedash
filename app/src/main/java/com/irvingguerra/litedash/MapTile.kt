@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Path
 import android.graphics.RectF
 import android.os.Build
@@ -618,18 +620,33 @@ private fun createLocationCarMarker(): Bitmap {
         cubicTo(126f, 21f, 118f, 11f, 105f, 10f)
         close()
     }
-    // Borde inferior y carrocería blanca con volumen lateral.
-    p.color = 0xFF9DA5AE.toInt()
+    // Costado inferior desplazado: crea una pared visible bajo la carrocería.
+    val side = Path()
+    body.offset(5f, 8f, side)
+    p.color = 0xFF65717E.toInt()
+    canvas.drawPath(side, p)
+    p.color = 0xFFB8C1CA.toInt()
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = 3f
+    canvas.drawPath(side, p)
+    p.style = Paint.Style.FILL
+
+    // Pintura blanca perlada con laterales sombreados y reflejo central.
+    p.shader = LinearGradient(22f, 0f, 140f, 0f,
+        intArrayOf(0xFF87939F.toInt(), 0xFFFFFFFF.toInt(), 0xFFE6EBF0.toInt(), 0xFF8995A1.toInt()),
+        floatArrayOf(0f, 0.22f, 0.72f, 1f), Shader.TileMode.CLAMP)
     canvas.drawPath(body, p)
-    canvas.save()
-    canvas.translate(0f, -3f)
-    p.color = 0xFFF7F8FA.toInt()
-    canvas.drawPath(body, p)
-    canvas.restore()
+    p.shader = null
 
     // Capó delantero con reflejo y parrilla discreta.
-    p.color = 0xFFE5E9ED.toInt()
+    p.shader = LinearGradient(42f, 19f, 118f, 49f, 0xFFFFFFFF.toInt(), 0xFFD0D8E0.toInt(), Shader.TileMode.CLAMP)
     canvas.drawRoundRect(RectF(42f, 19f, 118f, 49f), 13f, 13f, p)
+    p.shader = null
+    p.color = 0xFFFFFFFF.toInt()
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = 2f
+    canvas.drawArc(RectF(45f, 20f, 115f, 45f), 190f, 160f, false, p)
+    p.style = Paint.Style.FILL
     p.color = 0xFFB8C0C9.toInt()
     canvas.drawRoundRect(RectF(61f, 24f, 99f, 31f), 3f, 3f, p)
     p.color = 0xFF303943.toInt()
@@ -647,10 +664,16 @@ private fun createLocationCarMarker(): Bitmap {
     canvas.drawRoundRect(RectF(43f, 164f, 57f, 185f), 4f, 4f, p)
 
     // Techo blanco elevado, separado por molduras.
-    p.color = 0xFFD5DAE0.toInt()
-    canvas.drawRoundRect(RectF(48f, 94f, 112f, 157f), 10f, 10f, p)
-    p.color = 0xFFFDFDFE.toInt()
-    canvas.drawRoundRect(RectF(51f, 96f, 109f, 154f), 8f, 8f, p)
+    p.color = 0xFF9DA8B3.toInt()
+    canvas.drawRoundRect(RectF(47f, 95f, 115f, 161f), 11f, 11f, p)
+    p.shader = LinearGradient(49f, 95f, 112f, 158f, 0xFFFFFFFF.toInt(), 0xFFDCE3EA.toInt(), Shader.TileMode.CLAMP)
+    canvas.drawRoundRect(RectF(49f, 94f, 112f, 157f), 10f, 10f, p)
+    p.shader = null
+    p.color = 0xFFFFFFFF.toInt()
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = 2f
+    canvas.drawRoundRect(RectF(51f, 96f, 110f, 155f), 8f, 8f, p)
+    p.style = Paint.Style.FILL
     p.color = 0xFFB9C2CB.toInt()
     p.strokeWidth = 2f
     canvas.drawLine(80f, 98f, 80f, 152f, p)
