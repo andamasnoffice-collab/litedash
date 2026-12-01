@@ -547,6 +547,8 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
     }
     val store = rememberTileStore(d, look, c.dark, BACKDROP_KEY)
     val camera = sharedMapCamera(BACKDROP_KEY)
+    // Gunakan marker Honda Freed yang sama dengan widget peta; jika null, MapCanvas menampilkan segitiga standar.
+    val locationMarker = remember { createLocationCarMarker().asImageBitmap() }
     val position = d.trip.position ?: return
     val kmh = d.bus.watch(Signal.SPEED)
     val navigating = d.navigation.instruction != null
@@ -562,6 +564,7 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
         MapCanvas(
             store, if (onRoute) s.lat else position.latitude, if (onRoute) s.lon else position.longitude,
             if (guiding) youBearing(d, session, s) else d.trip.bearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
+            marker = locationMarker,
             active = !LocalHomeCovered.current && !covered, focus = view, interactive = false,
             navigation = guiding, turnAhead = onRoute && turnAhead(session.route, s),
             route = session?.route?.points, routeDone = s?.let { it.point + it.fraction } ?: 0f,
