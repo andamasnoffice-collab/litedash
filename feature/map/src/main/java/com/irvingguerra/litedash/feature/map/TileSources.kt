@@ -218,13 +218,18 @@ class VectorTiles(
                 val extrusionPx = (2.2f * density * zoomFactor).coerceIn(2f, 12f)
                 val dx = extrusionPx * 0.55f / scale
                 val dy = extrusionPx * 0.85f / scale
-                val shifted = Path()
                 for (building in t.buildings) if (building.touches(l - dx, tp - dy, r, b)) {
                     val footprint = building.toPath(path, close = true)
-                    footprint.offset(dx, dy, shifted)
-                    canvas.drawPath(shifted, side)
+                    drawBuildingSides(canvas, building, dx, dy, side)
                     canvas.drawPath(footprint, roof)
                     canvas.drawPath(footprint, roofEdge)
+                    // Reflejo superior sutil: el techo se distingue de las fachadas.
+                    val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = if (palette.building == 0xFFD8D4CE.toInt()) 0xFFF1EEE8.toInt() else 0xFF60758A.toInt()
+                        style = Paint.Style.STROKE
+                        strokeWidth = 0.45f * density / scale
+                    }
+                    canvas.drawPath(footprint, highlight)
                 }
             }
         }
@@ -373,6 +378,32 @@ internal fun dataOrigin(key: Long): Long {
 /** Qué pedazo de [origin] es [key]: columna y fila dentro de ella (de 0 a 2^(zoom − zoom de origin) − 1). */
 internal fun pieceX(key: Long, origin: Long) = keyX(key) - (keyX(origin) shl (keyZ(key) - keyZ(origin)))
 internal fun pieceY(key: Long, origin: Long) = keyY(key) - (keyY(origin) shl (keyZ(key) - keyZ(origin)))
+
+/** Dibuja las caras laterales como cuadriláteros entre cada arista y su desplazamiento vertical. */
+private fun drawBuildingSides(canvas: Canvas, shape: Shape, dx: Float, dy: Float, paint: Paint) {
+    val points = shape.points
+    val parts = shape.parts
+    val face = Path()
+    for (part in parts.indices) {
+        val start = parts[part]
+        val end = if (part + 1 < parts.size) parts[part + 1] else points.size / 2
+        if (end - start < 3) continue
+        for (i in start until end) {
+            val next = if (i + 1 < end) i + 1 else start
+            val x1 = points[i * 2]
+            val y1 = points[i * 2 + 1]
+            val x2 = points[next * 2]
+            val y2 = points[next * 2 + 1]
+            face.rewind()
+            face.moveTo(x1, y1)
+            face.lineTo(x2, y2)
+            face.lineTo(x2 + dx, y2 + dy)
+            face.lineTo(x1 + dx, y1 + dy)
+            face.close()
+            canvas.drawPath(face, paint)
+        }
+    }
+}
 
 private fun Shape.toPath(path: Path, close: Boolean): Path {
     path.rewind()
