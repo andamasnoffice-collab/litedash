@@ -34,7 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -146,30 +146,29 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            BasicTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                textStyle = Typography.body.copy(color = Color.White),
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF303741))
                     .padding(horizontal = 10.dp, vertical = 9.dp),
-                decorationBox = { inner ->
-                    Box {
-                        if (query.isEmpty()) {
-                            Label(
-                                androidx.compose.ui.res.stringResource(R.string.youtube_search_hint),
-                                Typography.body,
-                                Color(0xFFADB7C3),
-                                maxLines = 1,
-                            )
-                        }
-                        inner()
-                    }
-                },
-            )
+            ) {
+                if (query.isEmpty()) {
+                    Label(
+                        androidx.compose.ui.res.stringResource(R.string.youtube_search_hint),
+                        Typography.body,
+                        Color(0xFFADB7C3),
+                        maxLines = 1,
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = Typography.body.copy(color = Color.White),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Label(
                 androidx.compose.ui.res.stringResource(R.string.youtube_search),
                 Typography.body,
