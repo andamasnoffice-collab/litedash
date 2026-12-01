@@ -27,6 +27,7 @@ class MapPalette(
     val grass: Int get() = if (darkMap) 0xFF285A43.toInt() else 0xFFDDE9CC.toInt()
     val building: Int get() = if (darkMap) 0xFF465A70.toInt() else 0xFFD8D4CE.toInt()
     val buildingEdge: Int get() = if (darkMap) 0xFF71869B.toInt() else 0xFFB9B3AA.toInt()
+    val buildingSide: Int get() = if (darkMap) 0xFF26384B.toInt() else 0xFF9B9892.toInt()
 
     companion object {
         // Valores de Horizon Maps (GPL-3.0), `MapBinding.recolourClassic` y `OfflineMap.kt`.
