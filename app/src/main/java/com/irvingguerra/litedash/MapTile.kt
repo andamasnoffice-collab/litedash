@@ -95,6 +95,7 @@ import com.irvingguerra.litedash.feature.map.MapPacks
 import com.irvingguerra.litedash.feature.map.MapRegion
 import com.irvingguerra.litedash.feature.map.MapStyle
 import com.irvingguerra.litedash.feature.map.MapZoom
+import com.irvingguerra.litedash.feature.map.MapTilt
 import com.irvingguerra.litedash.feature.map.NamedRegion
 import com.irvingguerra.litedash.feature.map.MapPalette
 import com.irvingguerra.litedash.feature.map.OfflineArea
@@ -828,6 +829,14 @@ private fun MapLookOptions(look: MapLook, set: (MapLook) -> Unit) {
         look.zoom, { set(look.copy(zoom = it)) },
     )
     Label(stringResource(R.string.map_zoom_help), Typography.small, c.textMuted)
+    Label("Kemiringan peta", Typography.label, c.textMuted)
+    Segmented(
+        listOf(
+            MapTilt.FLAT to "2D", MapTilt.GENTLE to "25°", MapTilt.MEDIUM to "35°", MapTilt.STEEP to "50°",
+        ),
+        look.tilt, { set(look.copy(tilt = it)) },
+    )
+    Label("Atur sudut pandang peta. Mode 2D menampilkan peta dari atas.", Typography.small, c.textMuted)
     Label(stringResource(R.string.map_style), Typography.label, c.textMuted)
     Segmented(
         listOf(MapStyle.THEME to stringResource(R.string.map_style_theme), MapStyle.LIGHT to stringResource(R.string.map_style_light), MapStyle.DARK to stringResource(R.string.map_style_dark)),
