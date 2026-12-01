@@ -22,10 +22,11 @@ class MapPalette(
     companion object {
         // Valores de Horizon Maps (GPL-3.0), `MapBinding.recolourClassic` y `OfflineMap.kt`.
         val NIGHT = MapPalette(
-            land = 0xFF2D3358.toInt(), water = 0xFF2A6682.toInt(), park = 0xFF2E5C5E.toInt(),
-            casings = argb(0xFF2B3052, 0xFF2B3052, 0xFF262B4B, 0xFF262B4B, 0xFF262B4B),
-            roads = argb(0xFF5E67A0, 0xFF5E67A0, 0xFF525A8D, 0xFF464E7C, 0xFF3D4470),
-            label = 0xFFD3D8F0.toInt(), halo = 0xFF252A48.toInt(),
+            // Dark colorful: navy land, vivid blue water, green parks, warm arterial roads and cool local streets.
+            land = 0xFF182638.toInt(), water = 0xFF126184.toInt(), park = 0xFF245A43.toInt(),
+            casings = argb(0xFF573B32, 0xFF4E4032, 0xFF354657, 0xFF304052, 0xFF29394A),
+            roads = argb(0xFFB85C2A, 0xFFAD792B, 0xFFA18A43, 0xFF718BA5, 0xFF5B7189),
+            label = 0xFFF0F5FC.toInt(), halo = 0xFF142234.toInt(),
         )
         val DAY = MapPalette(
             land = 0xFFF4F2EE.toInt(), water = 0xFFAAD3E6.toInt(), park = 0xFFCFE6C0.toInt(),
