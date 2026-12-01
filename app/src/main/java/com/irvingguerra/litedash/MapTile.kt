@@ -714,8 +714,15 @@ private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap? {
     val car = d.cars.pkg(d.prefs.carModel)
     val paint = d.prefs.carPaint
     val marker by produceState<ImageBitmap?>(null, car, paint) {
-        value = d.cars.snapshot(car, paint, MARKER_PX, turn = REAR_TURN, floor = false)
-            ?.let { withContext(Dispatchers.Default) { it.solidPart().asImageBitmap() } }
+        // Sin un modelo descargado, snapshot(null) devuelve el sedán genérico de perfil,
+        // no el MPV de vista superior. Usa el marcador Freed 3D dibujado para ese caso.
+        value = if (car == null) {
+            withContext(Dispatchers.Default) { createLocationCarMarker().asImageBitmap() }
+        } else {
+            d.cars.snapshot(car, paint, MARKER_PX, turn = REAR_TURN, floor = false)
+                ?.let { withContext(Dispatchers.Default) { it.solidPart().asImageBitmap() } }
+                ?: withContext(Dispatchers.Default) { createLocationCarMarker().asImageBitmap() }
+        }
     }
     return marker
 }
