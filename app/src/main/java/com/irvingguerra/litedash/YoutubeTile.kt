@@ -73,12 +73,12 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
 
     val bridge = remember {
         YoutubePlayerBridge(
-            onInfo = { id, title, author ->
+            onVideoInfo = { id, title, author ->
                 currentId = id
                 videoTitle = title
                 channel = author
             },
-            onState = { playerState = it },
+            onPlayerState = { playerState = it },
         )
     }
 
