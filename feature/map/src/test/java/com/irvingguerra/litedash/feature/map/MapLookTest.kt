@@ -14,9 +14,11 @@ class MapLookTest {
 
     @Test
     fun roundTrip() {
-        val look = MapLook(MapOrientation.HEADING, MapZoom.MID, MapStyle.DARK)
+        val look = MapLook(orientation = MapOrientation.HEADING, zoom = MapZoom.MID, style = MapStyle.DARK, tilt = MapTilt.MEDIUM)
         assertEquals(look, MapLook.parse(look.encode()))
         assertEquals(16, MapZoom.MID.level)
+        assertEquals(MapTilt.MEDIUM, MapLook.parse("tilt=medium").tilt)
+        assertEquals(MapLook(), MapLook.parse("tilt=unknown"))
         // El inclinado ya no es opción (1.4.157): lo guardado antes se lee como plano.
         assertEquals(MapLook(), MapLook.parse("view=tilted"))
         assertEquals(true, MapLook(style = MapStyle.THEME).dark(themeDark = true))
@@ -31,6 +33,9 @@ class MapLookTest {
         val look = MapLook(palette = MapPalettes.CUSTOM, custom = 0x1F4FD8, flow = false)
         assertEquals("palette=custom;color=1f4fd8;flow=off", look.encode())
         assertEquals(look, MapLook.parse(look.encode()))
+        val tilted = MapLook(tilt = MapTilt.GENTLE, zoom = MapZoom.NEAR)
+        assertEquals("zoom=near;tilt=gentle", tilted.encode())
+        assertEquals(tilted, MapLook.parse(tilted.encode()))
         // De fábrica: la paleta nueva, sin color y con la ruta animada.
         assertEquals(MapPalette.NIGHT, MapLook().colors(themeDark = true, interfaceColor = 0x7A3FE0))
         assertEquals(MapPalette.DAY, MapLook(style = MapStyle.LIGHT).colors(themeDark = true, interfaceColor = null))
