@@ -369,7 +369,7 @@ internal fun iconOf(type: String) = when (type) {
     TileTypes.ROAD -> Icons.road
     TileTypes.IMAGE -> Icons.image
     TileTypes.MUSIC -> Icons.music
-    TileTypes.YOUTUBE -> Icons.video
+    TileTypes.YOUTUBE -> Icons.play
     TileTypes.RADIO -> Icons.radio
     TileTypes.MAP -> Icons.map
     TileTypes.CLOCK -> Icons.clock
