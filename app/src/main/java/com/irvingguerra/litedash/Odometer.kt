@@ -13,9 +13,6 @@ import kotlin.math.abs
 /** Local odometer and maintenance data. GPS segments must be submitted exactly once by the caller. */
 enum class OdometerSource { MANUAL, GPS, OBD }
 
-/** Exactly one automatic source may add to the cumulative odometer at a time. */
-enum class OdometerInputMode { GPS, OBD, MANUAL }
-
 data class OdometerCorrection(
     val timestamp: Long,
     val previousKm: Double,
@@ -106,15 +103,6 @@ class OdometerRepository(context: Context) {
         private set
     var services by mutableStateOf(readServices())
         private set
-    /** GPS remains the default for existing installs; OBD and manual-only must be selected explicitly. */
-    var inputMode by mutableStateOf(readInputMode())
-        private set
-
-    fun setInputMode(mode: OdometerInputMode) {
-        if (inputMode == mode) return
-        inputMode = mode
-        preferences.edit().putString(KEY_INPUT_MODE, mode.name).apply()
-    }
 
     /** Set an absolute reading; any change to an initialized value is recorded as a correction. */
     fun setOdometer(totalKm: Double, note: String = "Pengaturan odometer") {
@@ -150,32 +138,11 @@ class OdometerRepository(context: Context) {
         require(distanceKm.isFinite() && distanceKm > 0.0 && distanceKm <= MAX_DISTANCE_STEP_KM) {
             "Penambahan jarak GPS tidak valid."
         }
-        if (inputMode != OdometerInputMode.GPS || !reading.initialized) return
+        if (!reading.initialized) return
         reading = reading.copy(
             totalKm = reading.totalKm + distanceKm,
             source = OdometerSource.GPS,
             updatedAt = System.currentTimeMillis(),
-        )
-        persistReading()
-    }
-
-    /** Only for a verified total-odometer PID, never distance-since-MIL. */
-    fun setVerifiedObdOdometer(totalKm: Double) {
-        require(totalKm.isFinite() && totalKm >= 0.0) { "Odometer OBD tidak valid." }
-        if (inputMode != OdometerInputMode.OBD) return
-        val now = System.currentTimeMillis()
-        // A verified total-odometer PID may initialize a new installation.
-        if (!reading.initialized) {
-            reading = OdometerReading(totalKm, true, OdometerSource.OBD, now)
-            persistReading()
-            return
-        }
-        // Never roll back the cumulative reading when an ECU reports a stale value.
-        if (totalKm < reading.totalKm) return
-        reading = reading.copy(
-            totalKm = totalKm,
-            source = OdometerSource.OBD,
-            updatedAt = now,
         )
         persistReading()
     }
@@ -230,10 +197,6 @@ class OdometerRepository(context: Context) {
         services = services.filterNot { it.id == id }
         persistServices()
     }
-
-    private fun readInputMode(): OdometerInputMode = runCatching {
-        OdometerInputMode.valueOf(preferences.getString(KEY_INPUT_MODE, OdometerInputMode.GPS.name)!!)
-    }.getOrDefault(OdometerInputMode.GPS)
 
     private fun persistReading() {
         preferences.edit().putString(KEY_READING, JSONObject()
@@ -328,7 +291,6 @@ class OdometerRepository(context: Context) {
     private companion object {
         const val STORE = "vehicle_odometer_and_service"
         const val KEY_READING = "reading"
-        const val KEY_INPUT_MODE = "input_mode"
         const val KEY_CORRECTIONS = "corrections"
         const val KEY_SERVICES = "services"
         const val MAX_CORRECTIONS = 200
