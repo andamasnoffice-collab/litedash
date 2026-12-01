@@ -95,6 +95,31 @@ class MvtTest {
     }
 
     @Test
+    fun readsLandUseAndBuildingFootprints() {
+        val tile = message {
+            bytes(3, layer(
+                "landuse", keys = listOf("class"),
+                values = listOf("residential", "commercial", "industrial"),
+                features = listOf(
+                    feature(3, listOf(0, 0), square()),
+                    feature(3, listOf(0, 1), square()),
+                    feature(3, listOf(0, 2), square()),
+                ),
+            ))
+            bytes(3, layer(
+                "building", keys = emptyList(), values = emptyList(),
+                features = listOf(feature(3, emptyList(), square())),
+            ))
+        }
+        val parsed = parseVectorTile(tile)!!
+        assertEquals(3, parsed.landAreas.size)
+        assertEquals(LandAreaType.RESIDENTIAL, parsed.landAreas[0].type)
+        assertEquals(LandAreaType.COMMERCIAL, parsed.landAreas[1].type)
+        assertEquals(LandAreaType.INDUSTRIAL, parsed.landAreas[2].type)
+        assertEquals(1, parsed.buildings.size)
+    }
+
+    @Test
     fun readsOneWayAsNumber() {
         // oneway como entero (campo 4 del valor), no como texto.
         val tile = message {
