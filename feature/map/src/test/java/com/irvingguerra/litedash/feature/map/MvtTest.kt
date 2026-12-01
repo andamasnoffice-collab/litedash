@@ -120,6 +120,26 @@ class MvtTest {
     }
 
     @Test
+    fun readsLandcoverAreasAndKeepsParksSeparate() {
+        val tile = message {
+            bytes(3, layer(
+                "landcover",
+                keys = listOf("class", "subclass"),
+                values = listOf("landcover", "grass", "farmland", "wood", "park"),
+                features = listOf(
+                    feature(3, listOf(0, 0, 1, 1), square()),
+                    feature(3, listOf(0, 0, 1, 2), square()),
+                    feature(3, listOf(0, 0, 1, 3), square()),
+                    feature(3, listOf(0, 0, 1, 4), square()),
+                ),
+            ))
+        }
+        val parsed = parseVectorTile(tile)!!
+        assertEquals(listOf(LandAreaType.GRASS, LandAreaType.FARMLAND), parsed.landAreas.map { it.type })
+        assertEquals(2, parsed.parks.size)
+    }
+
+    @Test
     fun readsOneWayAsNumber() {
         // oneway como entero (campo 4 del valor), no como texto.
         val tile = message {
