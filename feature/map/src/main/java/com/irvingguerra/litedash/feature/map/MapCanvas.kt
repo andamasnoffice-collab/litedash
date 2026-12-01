@@ -772,7 +772,7 @@ fun MapCanvas(
                         // Suelta: se acuesta al alejarla un nivel de donde iba.
                         navFollow -> camera.followTilt * tiltFor(zoom + log2(scale), camera.followZoom)
                         carView -> tiltFor(zoom + log2(scale), driveZoom.toFloat())
-                        else -> 0f
+                        else -> look.tilt.degrees / 60f
                     }
                     val bearing = if (pose.bearing.isNaN()) 0f else pose.bearing
                     // Hacia donde vas, o al norte; con «Automático» gira de uno a otro por el lado corto.
