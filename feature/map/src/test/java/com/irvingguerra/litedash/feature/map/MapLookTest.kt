@@ -19,7 +19,7 @@ class MapLookTest {
         assertEquals(16, MapZoom.MID.level)
         assertEquals(MapTilt.MEDIUM, MapLook.parse("tilt=medium").tilt)
         assertEquals(MapLook(), MapLook.parse("tilt=unknown"))
-        // El inclinado ya no es opción (1.4.157): lo guardado antes se lee como plano.
+        // La antigua clave de vista inclinada se ignora; ahora la perspectiva se guarda en tilt.
         assertEquals(MapLook(), MapLook.parse("view=tilted"))
         assertEquals(true, MapLook(style = MapStyle.THEME).dark(themeDark = true))
         assertEquals(false, MapLook(style = MapStyle.LIGHT).dark(themeDark = true))
