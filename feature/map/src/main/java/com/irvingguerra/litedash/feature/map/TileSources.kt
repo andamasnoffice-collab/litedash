@@ -215,12 +215,14 @@ class VectorTiles(
                     style = Paint.Style.STROKE
                     strokeWidth = 0.7f * density / scale
                 }
-                val extrusionPx = (2.2f * density * zoomFactor).coerceIn(2f, 12f)
-                val dx = extrusionPx * 0.55f / scale
-                val dy = extrusionPx * 0.85f / scale
-                for (building in t.buildings) if (building.touches(l - dx, tp - dy, r, b)) {
-                    val footprint = building.toPath(path, close = true)
-                    drawBuildingSides(canvas, building, dx, dy, side)
+                for (building in t.buildings) {
+                    // 3 m por nivel aproximado; limita la altura visual para evitar edificios desproporcionados.
+                    val extrusionPx = (building.heightMeters / 9f * 2.2f * density * zoomFactor).coerceIn(2f, 22f)
+                    val dx = extrusionPx * 0.55f / scale
+                    val dy = extrusionPx * 0.85f / scale
+                    if (!building.shape.touches(l - dx, tp - dy, r, b)) continue
+                    val footprint = building.shape.toPath(path, close = true)
+                    drawBuildingSides(canvas, building.shape, dx, dy, side)
                     canvas.drawPath(footprint, roof)
                     canvas.drawPath(footprint, roofEdge)
                     // Reflejo superior sutil: el techo se distingue de las fachadas.
