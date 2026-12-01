@@ -340,7 +340,7 @@ fun TileContent(d: Dependencies, p: Tile, apps: List<App>, car: CarPackage?, rev
         // Aunque sean grandes, sin biblioteca ni estaciones: eso vive en la pantalla Música (un toque la abre).
         TileTypes.YOUTUBE -> YoutubeTile(
             modifier = Modifier.fillMaxSize(),
-            moving = (d.bus.watch(Signal.SPEED) ?: 0f) > 5f,
+            moving = (d.bus.value(Signal.SPEED) ?: 0f) > 5f,
         )
         TileTypes.MUSIC -> MusicTile(
             d.music, revision, Modifier.expandable(p, actions), artwork = p.flag(WidgetFlags.ART), skip = p.flag(WidgetFlags.SKIP),
