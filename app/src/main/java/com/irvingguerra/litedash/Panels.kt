@@ -289,6 +289,7 @@ private fun ColumnScope.ScrollingColumns(minWidth: Dp, gap: Dp, content: @Compos
 /** Los grupos de "Agregar al inicio", en orden, con sus widgets. */
 private enum class AddGroup(val title: Int, val types: List<String>) {
     CAR(R.string.add_group_car, listOf(TileTypes.CAR, TileTypes.ROAD, TileTypes.IMAGE, TileTypes.SPEEDOMETER, TileTypes.GAUGE, TileTypes.TIRES, TileTypes.WORKSHOP, TileTypes.SERVICE, TileTypes.TRIP)),
+    // Keep YouTube in the visible Music and Radio section of Add to home.
     MEDIA(R.string.add_group_media, listOf(TileTypes.MUSIC, TileTypes.YOUTUBE, TileTypes.RADIO)),
     ROAD(R.string.add_group_nav, listOf(TileTypes.MAP, TileTypes.PROJECTION, TileTypes.PHONE)),
     INFO(R.string.add_group_info, listOf(TileTypes.CLOCK, TileTypes.WEATHER)),
