@@ -192,6 +192,7 @@ class VectorTiles(
                 if (feature.shape.touches(l, tp, r, b)) canvas.drawPath(feature.shape.toPath(path, close = true), fill)
             }
             area(t.parks, palette.park)
+            if (z >= 15) drawParkCanopies(canvas, t.parks, l, tp, r, b, scale, density)
             area(t.water, palette.water)
             if (z >= BUILDING_ZOOM) {
                 fill.color = palette.building
@@ -380,6 +381,59 @@ internal fun dataOrigin(key: Long): Long {
 /** Qué pedazo de [origin] es [key]: columna y fila dentro de ella (de 0 a 2^(zoom − zoom de origin) − 1). */
 internal fun pieceX(key: Long, origin: Long) = keyX(key) - (keyX(origin) shl (keyZ(key) - keyZ(origin)))
 internal fun pieceY(key: Long, origin: Long) = keyY(key) - (keyY(origin) shl (keyZ(key) - keyZ(origin)))
+
+/**
+ * Arbolado decorativo de parques: no representa posiciones OSM exactas; aporta volumen visual sin inventar
+ * puntos de interés ni modificar las rutas. Se dibuja solo cerca y dentro de polígonos de parque.
+ */
+private fun drawParkCanopies(
+    canvas: Canvas, parks: List<Shape>, left: Float, top: Float, right: Float, bottom: Float,
+    scale: Float, density: Float,
+) {
+    val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55303A32; style = Paint.Style.FILL }
+    val trunk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF594B35.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.1f * density / scale }
+    val canopy = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF236B45.toInt(); style = Paint.Style.FILL }
+    val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF55A65E.toInt(); style = Paint.Style.FILL }
+    val radius = 3.2f * density / scale
+    val offsets = arrayOf(
+        0.28f to 0.30f, 0.66f to 0.24f, 0.48f to 0.55f, 0.23f to 0.72f, 0.74f to 0.70f,
+    )
+    for (shape in parks) {
+        if (!shape.touches(left, top, right, bottom)) continue
+        val width = shape.right - shape.left
+        val height = shape.bottom - shape.top
+        if (width <= radius * 8f || height <= radius * 8f) continue
+        for ((ox, oy) in offsets) {
+            val x = shape.left + width * ox
+            val y = shape.top + height * oy
+            if (!insideShapeRingSet(shape, x, y)) continue
+            canvas.drawCircle(x + radius * 0.35f, y + radius * 0.75f, radius * 1.15f, shadow)
+            canvas.drawLine(x, y + radius * 0.35f, x, y + radius * 1.15f, trunk)
+            canvas.drawCircle(x, y, radius, canopy)
+            canvas.drawCircle(x - radius * 0.28f, y - radius * 0.3f, radius * 0.48f, highlight)
+        }
+    }
+}
+
+/** Par-impar entre anillos; respeta huecos de polígonos multiparte. */
+private fun insideShapeRingSet(shape: Shape, x: Float, y: Float): Boolean {
+    var inside = false
+    for (part in shape.parts.indices) {
+        val start = shape.parts[part]
+        val end = if (part + 1 < shape.parts.size) shape.parts[part + 1] else shape.points.size / 2
+        if (end - start < 3) continue
+        var j = end - 1
+        for (i in start until end) {
+            val xi = shape.points[i * 2]
+            val yi = shape.points[i * 2 + 1]
+            val xj = shape.points[j * 2]
+            val yj = shape.points[j * 2 + 1]
+            if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside
+            j = i
+        }
+    }
+    return inside
+}
 
 /** Dibuja las caras laterales como cuadriláteros entre cada arista y su desplazamiento vertical. */
 private fun drawBuildingSides(canvas: Canvas, shape: Shape, dx: Float, dy: Float, paint: Paint) {
