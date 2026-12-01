@@ -263,6 +263,8 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         }
         speedKmh = null
         releasedAt = SystemClock.elapsedRealtime()
+        // No unir el odómetro ni el viaje con puntos separados por una pausa de GPS/pantalla.
+        last = null
         // Al volver (quizá horas después y en otro lugar), el rumbo no se calcula desde el punto de antes.
         courseFrom = null
         bus.publish(Signal.SPEED, null, Source.GPS)
