@@ -19,6 +19,14 @@
     <string name="tile_road">Carretera</string>
     <string name="tile_image">Imagen</string>
     <string name="tile_music">Música</string>
+    <string name="tile_youtube">YouTube</string>
+    <string name="tile_youtube_help">Busca videos y reprodúcelos aquí con el reproductor oficial. El video se bloquea cuando el vehículo está en movimiento.</string>
+    <string name="youtube_search_hint">Buscar videos en YouTube</string>
+    <string name="youtube_search">Buscar</string>
+    <string name="youtube_favorite">★</string>
+    <string name="youtube_favorites">Favoritos</string>
+    <string name="youtube_parked">Video bloqueado mientras el vehículo está en movimiento. Usa YouTube con el vehículo estacionado.</string>
+    <string name="youtube_no_video">Busca y selecciona un video para reproducirlo aquí.</string>
     <string name="tile_clock">Reloj</string>
     <string name="tile_phone">Teléfono</string>
     <string name="tile_app">App</string>
