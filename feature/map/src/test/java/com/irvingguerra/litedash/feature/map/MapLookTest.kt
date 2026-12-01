@@ -6,6 +6,7 @@ import org.junit.Test
 class MapLookTest {
     @Test
     fun defaultsAreNotWritten() {
+        assertEquals(MapTilt.MEDIUM, MapLook().tilt)
         assertEquals("", MapLook().encode())
         assertEquals(MapLook(), MapLook.parse(""))
         // Lo desconocido (de una versión futura) se ignora.
