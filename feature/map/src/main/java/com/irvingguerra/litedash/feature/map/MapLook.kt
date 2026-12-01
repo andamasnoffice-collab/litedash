@@ -3,7 +3,7 @@ package com.irvingguerra.litedash.feature.map
 import androidx.compose.runtime.Immutable
 
 /**
- * Hacia dónde mira el mapa (siempre plano; solo la guía se inclina). [NORTH] («Automático», de fábrica): al norte
+ * Hacia dónde mira el mapa y la perspectiva elegida; la guía de navegación conserva su inclinación automática. [NORTH] («Automático», de fábrica): al norte
  * detenido y hacia donde vas de viaje; [HEADING]: siempre hacia donde vas; [NORTH_UP]: siempre al norte.
  */
 enum class MapOrientation(val stored: String) { NORTH("north"), HEADING("heading"), NORTH_UP("north_up") }
