@@ -586,7 +586,7 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
 
 
 /** Marker 3D blanco inspirado en una Honda Freed GB3, vista desde arriba y con el frente hacia arriba. */
-private fun createLocationCarMarker(): Bitmap {
+internal fun createLocationCarMarker(): Bitmap {
     val bitmap = Bitmap.createBitmap(160, 224, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
