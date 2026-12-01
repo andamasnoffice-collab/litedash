@@ -35,7 +35,7 @@ class MapPalette(
             // Dark colorful: navy land, vivid blue water, green parks, warm arterial roads and cool local streets.
             land = 0xFF202D3D.toInt(), water = 0xFF087BA8.toInt(), park = 0xFF28734B.toInt(),
             casings = argb(0xFF573B32, 0xFF4E4032, 0xFF354657, 0xFF304052, 0xFF29394A),
-            roads = argb(0xFFEF7835, 0xFFE5AD35, 0xFFD0B85A, 0xFF8BA2B8, 0xFF718BA5),
+            roads = argb(0xFFA84A24, 0xFF947022, 0xFF78652C, 0xFF526A83, 0xFF465C73),
             label = 0xFFF0F5FC.toInt(), halo = 0xFF142234.toInt(),
         )
         val DAY = MapPalette(
