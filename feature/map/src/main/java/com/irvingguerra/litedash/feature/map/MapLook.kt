@@ -32,7 +32,7 @@ enum class MapPalettes(val stored: String) { FACTORY("factory"), INTERFACE("inte
 data class MapLook(
     val orientation: MapOrientation = MapOrientation.NORTH,
     val zoom: MapZoom = MapZoom.AUTO,
-    val tilt: MapTilt = MapTilt.MEDIUM,
+    val tilt: MapTilt = MapTilt.FLAT,
     val style: MapStyle = MapStyle.THEME,
     val palette: MapPalettes = MapPalettes.FACTORY,
     /** El color propio (RGB) de [MapPalettes.CUSTOM]; se guarda aunque se elija otra paleta. null = aún ninguno. */
@@ -87,7 +87,7 @@ data class MapLook(
             return MapLook(
                 orientation = MapOrientation.entries.firstOrNull { it.stored == f[ORIENTATION] } ?: MapOrientation.NORTH,
                 zoom = MapZoom.entries.firstOrNull { it.stored == f[ZOOM] } ?: MapZoom.AUTO,
-                tilt = MapTilt.entries.firstOrNull { it.stored == f[TILT] } ?: MapTilt.MEDIUM,
+                tilt = MapTilt.entries.firstOrNull { it.stored == f[TILT] } ?: MapTilt.FLAT,
                 style = MapStyle.entries.firstOrNull { it.stored == f[STYLE] } ?: MapStyle.THEME,
                 palette = MapPalettes.entries.firstOrNull { it.stored == f[PALETTE] } ?: MapPalettes.FACTORY,
                 custom = f[CUSTOM]?.toIntOrNull(16)?.takeIf { it in 0..0xFFFFFF },
