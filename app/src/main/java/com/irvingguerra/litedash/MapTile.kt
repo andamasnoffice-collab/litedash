@@ -625,8 +625,8 @@ internal fun createLocationCarMarker(): Bitmap {
     }
     // Costado inferior desplazado: crea una pared visible bajo la carrocería.
     val side = Path()
-    body.offset(5f, 8f, side)
-    p.color = 0xFF65717E.toInt()
+    body.offset(8f, 11f, side)
+    p.color = 0xFF4E5965.toInt()
     canvas.drawPath(side, p)
     p.color = 0xFFB8C1CA.toInt()
     p.style = Paint.Style.STROKE
@@ -636,8 +636,8 @@ internal fun createLocationCarMarker(): Bitmap {
 
     // Pintura blanca perlada con laterales sombreados y reflejo central.
     p.shader = LinearGradient(22f, 0f, 140f, 0f,
-        intArrayOf(0xFF87939F.toInt(), 0xFFFFFFFF.toInt(), 0xFFE6EBF0.toInt(), 0xFF8995A1.toInt()),
-        floatArrayOf(0f, 0.22f, 0.72f, 1f), Shader.TileMode.CLAMP)
+        intArrayOf(0xFF65717D.toInt(), 0xFFFFFFFF.toInt(), 0xFFE8EDF2.toInt(), 0xFF737F8B.toInt()),
+        floatArrayOf(0f, 0.20f, 0.68f, 1f), Shader.TileMode.CLAMP)
     canvas.drawPath(body, p)
     p.shader = null
 
