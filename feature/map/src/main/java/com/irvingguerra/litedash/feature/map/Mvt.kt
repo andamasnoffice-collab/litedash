@@ -69,7 +69,7 @@ fun parseVectorTile(data: ByteArray): VectorTile? {
     val water = ArrayList<Shape>()
     val parks = ArrayList<Shape>()
     val landAreas = ArrayList<LandArea>()
-    val buildings = ArrayList<Shape>()
+    val buildings = ArrayList<Building>()
     val rivers = ArrayList<Shape>()
     val roads = List(RoadTier.entries.size) { ArrayList<Shape>() }
     val oneway = List(RoadTier.entries.size) { ArrayList<Boolean>() }
