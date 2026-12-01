@@ -90,6 +90,7 @@ import com.irvingguerra.litedash.feature.apps.App
 import com.irvingguerra.litedash.feature.apps.normalize
 import com.irvingguerra.litedash.feature.car.CarPackage
 import com.irvingguerra.litedash.feature.car.snapshot
+import com.irvingguerra.litedash.feature.car.snapshotTopView
 import com.irvingguerra.litedash.feature.dashboard.TileTypes
 import com.irvingguerra.litedash.feature.map.IndexState
 import com.irvingguerra.litedash.feature.map.MapCamera
@@ -713,14 +714,16 @@ private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
 private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap? {
     val car = d.cars.pkg(d.prefs.carModel)
     val paint = d.prefs.carPaint
+    // El catálogo puede traer una vista superior real del modelo. Se descarga aparte y
+    // solo una vez por modelo; si no existe, se conserva el render 3/4 del auto instalado.
+    LaunchedEffect(car?.id) { if (car != null) d.cars.fetchTopView(car) }
     val marker by produceState<ImageBitmap?>(null, car, paint) {
-        // Sin un modelo descargado, snapshot(null) devuelve el sedán genérico de perfil,
-        // no el MPV de vista superior. Usa el marcador Freed 3D dibujado para ese caso.
         value = if (car == null) {
             withContext(Dispatchers.Default) { createLocationCarMarker().asImageBitmap() }
         } else {
-            d.cars.snapshot(car, paint, MARKER_PX, turn = REAR_TURN, floor = false)
-                ?.let { withContext(Dispatchers.Default) { it.solidPart().asImageBitmap() } }
+            val top = if (car.topView) d.cars.snapshotTopView(car, paint, MARKER_PX) else null
+            val rendered = top ?: d.cars.snapshot(car, paint, MARKER_PX, turn = REAR_TURN, floor = false)
+            rendered?.let { withContext(Dispatchers.Default) { it.solidPart().asImageBitmap() } }
                 ?: withContext(Dispatchers.Default) { createLocationCarMarker().asImageBitmap() }
         }
     }
