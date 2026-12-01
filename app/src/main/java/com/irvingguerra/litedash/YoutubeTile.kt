@@ -39,11 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.irvingguerra.litedash.core.ui.Label
-import com.irvingguerra.litedash.core.ui.LocalColors
 import com.irvingguerra.litedash.core.ui.Typography
 
 /**
@@ -55,7 +53,6 @@ import com.irvingguerra.litedash.core.ui.Typography
 @Composable
 fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val colors = LocalColors.current
     var query by rememberSaveable { mutableStateOf("") }
     var currentId by rememberSaveable { mutableStateOf<String?>(null) }
     var videoTitle by rememberSaveable { mutableStateOf("") }
@@ -213,12 +210,12 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
             if (videoTitle.isNotBlank()) {
                 Label(videoTitle, Typography.body, Color.White, maxLines = 1, modifier = Modifier.fillMaxWidth())
                 if (channel.isNotBlank()) {
-                    Label(channel, Typography.caption, Color(0xFFADB7C3), maxLines = 1, modifier = Modifier.fillMaxWidth())
+                    Label(channel, Typography.body, Color(0xFFADB7C3), maxLines = 1, modifier = Modifier.fillMaxWidth())
                 }
             } else if (currentId == null) {
                 Label(
                     androidx.compose.ui.res.stringResource(R.string.youtube_no_video),
-                    Typography.caption,
+                    Typography.body,
                     Color(0xFFADB7C3),
                     maxLines = 1,
                     modifier = Modifier.fillMaxWidth(),
@@ -226,7 +223,7 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
             } else {
                 Label(
                     if (playerState == 1) "Reproduciendo" else if (playerState == 2) "En pausa" else "Cargando video…",
-                    Typography.caption,
+                    Typography.body,
                     Color(0xFFADB7C3),
                     maxLines = 1,
                     modifier = Modifier.fillMaxWidth(),
