@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -34,6 +35,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +60,7 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
     var videoTitle by rememberSaveable { mutableStateOf("") }
     var channel by rememberSaveable { mutableStateOf("") }
     var playerState by rememberSaveable { mutableStateOf(-1) }
+    val movingNow by rememberUpdatedState(moving)
     val preferences = remember(context) {
         context.getSharedPreferences("litedash_youtube_widget", Context.MODE_PRIVATE)
     }
@@ -80,7 +83,7 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
     }
 
     fun openVideo(id: String, view: WebView? = webViewRef.value) {
-        if (moving || !id.matches(Regex("[A-Za-z0-9_-]{11}"))) return
+        if (movingNow || !id.matches(Regex("[A-Za-z0-9_-]{11}"))) return
         currentId = id
         videoTitle = ""
         channel = ""
@@ -253,7 +256,7 @@ fun YoutubeTile(modifier: Modifier = Modifier, moving: Boolean) {
                         settings.setSupportMultipleWindows(false)
                         settings.useWideViewPort = true
                         settings.loadWithOverviewMode = true
-                        settings.safeBrowsingEnabled = true
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.safeBrowsingEnabled = true
                         isVerticalScrollBarEnabled = false
                         isHorizontalScrollBarEnabled = false
                         webChromeClient = YoutubeFullscreenChromeClient(ctx)
@@ -353,19 +356,19 @@ function sendVideoInfo() {
 """.trimIndent()
 
 private class YoutubePlayerBridge(
-    private val onInfo: (String, String, String) -> Unit,
-    private val onState: (Int) -> Unit,
+    private val onVideoInfo: (String, String, String) -> Unit,
+    private val onPlayerState: (Int) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
     @JavascriptInterface
     fun onInfo(videoId: String, title: String, author: String) {
-        main.post { onInfo(videoId, title, author) }
+        main.post { onVideoInfo(videoId, title, author) }
     }
 
     @JavascriptInterface
     fun onState(state: Int) {
-        main.post { onState(state) }
+        main.post { onPlayerState(state) }
     }
 }
 
