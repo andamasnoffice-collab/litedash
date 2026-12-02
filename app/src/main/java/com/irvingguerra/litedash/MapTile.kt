@@ -90,6 +90,7 @@ import com.irvingguerra.litedash.feature.apps.App
 import com.irvingguerra.litedash.feature.apps.normalize
 import com.irvingguerra.litedash.feature.car.CarPackage
 import com.irvingguerra.litedash.feature.car.snapshot
+import com.irvingguerra.litedash.feature.car.snapshotTopView
 import com.irvingguerra.litedash.feature.dashboard.TileTypes
 import com.irvingguerra.litedash.feature.map.IndexState
 import com.irvingguerra.litedash.feature.map.MapCamera
@@ -713,10 +714,34 @@ private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
  */
 @Composable
 private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap {
-    // Marker peta memakai Honda Freed GB3 tampak atas secara konsisten,
-    // tidak bergantung pada model 3/4 yang dipilih untuk tampilan garasi.
-    return remember { createLocationCarMarker().asImageBitmap() }
+    // El marcador usa el mismo modelo elegido en Ajustes → Tu auto.
+    // Primero intenta la vista superior del paquete; si no existe, usa un cuadro
+    // del giro del mismo auto. El dibujo compacto queda como respaldo.
+    val installed = d.cars.installed
+    val pkg = d.cars.pkg(d.prefs.carModel)
+    val paint = d.prefs.carPaint
+    LaunchedEffect(pkg?.id) { d.cars.fetchTopView(pkg) }
+    val marker by produceState(
+        initialValue = remember { createLocationCarMarker().asImageBitmap() },
+        key1 = pkg?.id,
+        key2 = pkg?.topView,
+        key3 = paint,
+    ) {
+        val bitmap = pkg?.let { car ->
+            withContext(Dispatchers.Default) {
+                if (car.topView) {
+                    d.cars.snapshotTopView(car, paint, LOCATION_MARKER_PX)
+                } else {
+                    d.cars.snapshot(car, paint, LOCATION_MARKER_PX, turn = REAR_TURN, floor = false)
+                }
+            }
+        }
+        value = bitmap?.asImageBitmap() ?: createLocationCarMarker().asImageBitmap()
+    }
+    return marker
 }
+
+private const val LOCATION_MARKER_PX = 640
 
 /** Tu auto de espaldas para ponerlo sobre el mapa ([car] null = sin auto: la flecha); se dibuja y recorta fuera del hilo principal. */
 @Composable
