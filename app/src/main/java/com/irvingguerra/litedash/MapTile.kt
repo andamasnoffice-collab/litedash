@@ -488,18 +488,21 @@ private fun LiveMap(
         )
         // Con la tarjeta de un lugar abajo a la izquierda, lo de aquí estorba (al cerrarla vuelve a ti).
         if (!overlay) return@BoxWithConstraints
-        // Abajo a la izquierda (a la derecha van los créditos): centrar si lo moviste, la calle y si es en línea o bajado.
+        // Nombre de calle en la parte superior central para que sea fácil de leer y no se mezcle con los créditos.
         val offline = MapPacks.get(context).covers(position.latitude, position.longitude) || OfflineMaps.get(context).covers(position.latitude, position.longitude)
         // Angosto, los créditos ocupan dos renglones a lo ancho: lo de la izquierda va arriba de ellos y sin el estado.
         val narrow = maxWidth < NARROW_MAP
         val tall = maxHeight >= STATUS_HEIGHT
         val showStatus = tall && !narrow
+        camera.street?.let { street ->
+            MapPill(Icons.location, street, c.text, large = true,
+                modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 8.dp))
+        }
         Column(
             Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, bottom = if (narrow) 44.dp else 8.dp).widthIn(max = if (narrow) maxWidth else maxWidth * 0.55f),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (!centered) IconButton(Icons.recenter, camera::recenter, size = 44.dp, background = c.surface.copy(alpha = 0.9f), color = c.accent)
-            camera.street?.let { MapPill(Icons.location, it, c.text) }
             // En línea con la fecha de la pantalla atrás no baja nada (HTTPS falla): se dice eso, aunque el mapa sea chico.
             val clockWrong = !offline && Https.clockLooksWrong()
             // Un mapa bajado que se ve sin sus calles (se usan las de las zonas o de internet): se dice y, si se puede, se bajan.
@@ -797,15 +800,16 @@ internal fun sharedMapCamera(key: String?): MapCamera =
 
 /** Una pastilla sobre el mapa: ícono y un texto corto (de [maxLines] renglones). */
 @Composable
-private fun MapPill(icon: ImageVector, text: String, color: Color, maxLines: Int = 1) {
+private fun MapPill(icon: ImageVector, text: String, color: Color, maxLines: Int = 1, large: Boolean = false, modifier: Modifier = Modifier) {
     val c = LocalColors.current
     Row(
-        Modifier.floatingGlass(LocalCardLook.current, c.dark, RoundedCornerShape(Radius.small), c.surface.copy(alpha = 0.88f)).padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier.floatingGlass(LocalCardLook.current, c.dark, RoundedCornerShape(Radius.small), c.surface.copy(alpha = 0.94f))
+            .padding(horizontal = if (large) 16.dp else 8.dp, vertical = if (large) 10.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, c.accent, 14.dp)
-        Label(text, Typography.small, color, maxLines = maxLines)
+        Icon(icon, c.accent, if (large) 20.dp else 14.dp)
+        Label(text, if (large) Typography.body else Typography.small, color, maxLines = maxLines)
     }
 }
 
