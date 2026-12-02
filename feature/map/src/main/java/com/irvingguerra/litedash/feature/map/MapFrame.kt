@@ -545,6 +545,11 @@ internal class MapFrame : ScreenPoint {
                     val bottom = center[1] + h * 0.4f
                     val destination = floatArrayOf(left, top, right, top, left, bottom, right, bottom)
                     planeToScreen.mapPoints(destination)
+                    // drawArrow ya trasladó el canvas al centro del auto: usa coordenadas locales para evitar doble desplazamiento.
+                    for (i in destination.indices step 2) {
+                        destination[i] -= you[0]
+                        destination[i + 1] -= you[1]
+                    }
                     val source = floatArrayOf(0f, 0f, marker.width.toFloat(), 0f, 0f, marker.height.toFloat(), marker.width.toFloat(), marker.height.toFloat())
                     val imageMatrix = AndroidMatrix()
                     if (imageMatrix.setPolyToPoly(source, 0, destination, 0, 4)) {
