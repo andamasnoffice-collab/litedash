@@ -677,6 +677,11 @@ private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
                 item.nextDueKm?.let { dueKm ->
                     if (reading.initialized) {
                         val remaining = (dueKm - reading.totalKm).toLong()
+                        if (remaining in 1..500) {
+                            Label("PERINGATAN · Servis mendekati jatuh tempo (sisa $remaining km)", Typography.small, c.warning)
+                        } else if (remaining <= 0) {
+                            Label("PERINGATAN · Jadwal servis sudah terlewati ${kotlin.math.abs(remaining)} km", Typography.small, c.danger)
+                        }
                         Label(
                             if (remaining > 0) "Servis berikutnya pada ${dueKm.toLong()} km · kurang $remaining km"
                             else "Lewat ${kotlin.math.abs(remaining)} km dari jadwal servis",
