@@ -588,118 +588,130 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
 }
 
 
-/** Marker 3D blanco inspirado en una Honda Freed GB3, vista desde arriba y con el frente hacia arriba. */
+/** 3D-style white Honda Freed GB3 marker, front three-quarter perspective. */
 internal fun createLocationCarMarker(): Bitmap {
-    val bitmap = Bitmap.createBitmap(160, 224, Bitmap.Config.ARGB_8888)
+    val bitmap = Bitmap.createBitmap(224, 184, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // Sombra de contacto para separar el vehículo del mapa.
-    p.color = 0x66000000
-    p.setShadowLayer(9f, 0f, 7f, 0x88000000.toInt())
-    canvas.drawRoundRect(RectF(28f, 17f, 132f, 211f), 36f, 36f, p)
+    // Soft contact shadow.
+    p.color = 0x55000000
+    p.setShadowLayer(10f, 3f, 8f, 0x99000000.toInt())
+    canvas.drawOval(RectF(25f, 132f, 205f, 173f), p)
     p.clearShadowLayer()
 
-    // Neumáticos y pasos de rueda.
+    // Far-side wheels first, then the near-side wheels.
     p.color = 0xFF171B20.toInt()
-    canvas.drawRoundRect(RectF(12f, 49f, 34f, 91f), 8f, 8f, p)
-    canvas.drawRoundRect(RectF(126f, 49f, 148f, 91f), 8f, 8f, p)
-    canvas.drawRoundRect(RectF(12f, 151f, 34f, 193f), 8f, 8f, p)
-    canvas.drawRoundRect(RectF(126f, 151f, 148f, 193f), 8f, 8f, p)
-    p.color = 0xFF69727C.toInt()
-    canvas.drawRoundRect(RectF(15f, 57f, 31f, 83f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(129f, 57f, 145f, 83f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(15f, 159f, 31f, 185f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(129f, 159f, 145f, 185f), 5f, 5f, p)
+    canvas.drawRoundRect(RectF(137f, 34f, 163f, 82f), 9f, 9f, p)
+    canvas.drawRoundRect(RectF(54f, 111f, 82f, 158f), 9f, 9f, p)
+    p.color = 0xFF68727C.toInt()
+    canvas.drawRoundRect(RectF(143f, 42f, 158f, 74f), 6f, 6f, p)
+    canvas.drawRoundRect(RectF(60f, 119f, 76f, 151f), 6f, 6f, p)
 
-    // Silueta alta y compacta de un monovolumen Freed: frontal corto, cabina amplia y parte trasera vertical.
+    // Main body: short nose, tall cabin and upright rear, viewed from front-left.
     val body = Path().apply {
-        moveTo(55f, 10f)
-        cubicTo(42f, 11f, 34f, 21f, 30f, 39f)
-        lineTo(23f, 72f)
-        lineTo(22f, 174f)
-        cubicTo(22f, 198f, 33f, 211f, 52f, 213f)
-        lineTo(108f, 213f)
-        cubicTo(127f, 211f, 138f, 198f, 138f, 174f)
-        lineTo(137f, 72f)
-        lineTo(130f, 39f)
-        cubicTo(126f, 21f, 118f, 11f, 105f, 10f)
+        moveTo(31f, 111f)
+        lineTo(53f, 77f)
+        cubicTo(63f, 61f, 79f, 48f, 100f, 37f)
+        lineTo(139f, 17f)
+        cubicTo(150f, 12f, 165f, 16f, 173f, 26f)
+        lineTo(202f, 65f)
+        cubicTo(209f, 75f, 207f, 91f, 198f, 101f)
+        lineTo(145f, 145f)
+        cubicTo(134f, 154f, 118f, 159f, 103f, 155f)
+        lineTo(43f, 137f)
+        cubicTo(28f, 133f, 23f, 122f, 31f, 111f)
         close()
     }
-    // Costado inferior desplazado: crea una pared visible bajo la carrocería.
-    val side = Path()
-    body.offset(8f, 11f, side)
-    p.color = 0xFF4E5965.toInt()
-    canvas.drawPath(side, p)
-    p.color = 0xFFB8C1CA.toInt()
-    p.style = Paint.Style.STROKE
-    p.strokeWidth = 3f
-    canvas.drawPath(side, p)
-    p.style = Paint.Style.FILL
-
-    // Pintura blanca perlada con laterales sombreados y reflejo central.
-    p.shader = LinearGradient(22f, 0f, 140f, 0f,
-        intArrayOf(0xFF65717D.toInt(), 0xFFFFFFFF.toInt(), 0xFFE8EDF2.toInt(), 0xFF737F8B.toInt()),
-        floatArrayOf(0f, 0.20f, 0.68f, 1f), Shader.TileMode.CLAMP)
+    val lower = Path().apply {
+        moveTo(34f, 119f); lineTo(145f, 151f); lineTo(201f, 99f)
+        lineTo(198f, 112f); lineTo(145f, 158f); lineTo(40f, 143f); close()
+    }
+    p.color = 0xFF68737E.toInt()
+    canvas.drawPath(lower, p)
+    p.shader = LinearGradient(35f, 45f, 190f, 150f,
+        intArrayOf(0xFFFFFFFF.toInt(), 0xFFE7ECF1.toInt(), 0xFFADB8C3.toInt(), 0xFFF8FAFC.toInt()),
+        floatArrayOf(0f, 0.42f, 0.78f, 1f), Shader.TileMode.CLAMP)
     canvas.drawPath(body, p)
     p.shader = null
 
-    // Capó delantero con reflejo y parrilla discreta.
-    p.shader = LinearGradient(42f, 19f, 118f, 49f, 0xFFFFFFFF.toInt(), 0xFFD0D8E0.toInt(), Shader.TileMode.CLAMP)
-    canvas.drawRoundRect(RectF(42f, 19f, 118f, 49f), 13f, 13f, p)
+    // Roof and side glass create the tall Freed minivan silhouette.
+    val sideGlass = Path().apply {
+        moveTo(83f, 66f); lineTo(139f, 31f); cubicTo(148f, 26f, 158f, 29f, 165f, 38f)
+        lineTo(185f, 66f); lineTo(132f, 104f); lineTo(72f, 91f); close()
+    }
+    p.color = 0xFF172B3A.toInt()
+    canvas.drawPath(sideGlass, p)
+    p.shader = LinearGradient(90f, 35f, 160f, 93f, 0xFF496579.toInt(), 0xFF101E2B.toInt(), Shader.TileMode.CLAMP)
+    canvas.drawPath(sideGlass, p)
     p.shader = null
-    p.color = 0xFFFFFFFF.toInt()
-    p.style = Paint.Style.STROKE
-    p.strokeWidth = 2f
-    canvas.drawArc(RectF(45f, 20f, 115f, 45f), 190f, 160f, false, p)
-    p.style = Paint.Style.FILL
-    p.color = 0xFFB8C0C9.toInt()
-    canvas.drawRoundRect(RectF(61f, 24f, 99f, 31f), 3f, 3f, p)
-    p.color = 0xFF303943.toInt()
-    canvas.drawRoundRect(RectF(64f, 34f, 96f, 41f), 3f, 3f, p)
-
-    // Parabrisas amplio y cristales laterales oscuros.
-    p.color = 0xFF243D52.toInt()
-    canvas.drawRoundRect(RectF(38f, 51f, 122f, 91f), 12f, 12f, p)
-    canvas.drawRoundRect(RectF(35f, 99f, 49f, 153f), 6f, 6f, p)
-    canvas.drawRoundRect(RectF(111f, 99f, 125f, 153f), 6f, 6f, p)
-    canvas.drawRoundRect(RectF(38f, 160f, 122f, 190f), 9f, 9f, p)
-    // Reflejos de cristal para dar sensación de volumen 3D.
-    p.color = 0xFF66849A.toInt()
-    canvas.drawRoundRect(RectF(43f, 55f, 58f, 85f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(43f, 164f, 57f, 185f), 4f, 4f, p)
-
-    // Techo blanco elevado, separado por molduras.
-    p.color = 0xFF9DA8B3.toInt()
-    canvas.drawRoundRect(RectF(47f, 95f, 115f, 161f), 11f, 11f, p)
-    p.shader = LinearGradient(49f, 95f, 112f, 158f, 0xFFFFFFFF.toInt(), 0xFFDCE3EA.toInt(), Shader.TileMode.CLAMP)
-    canvas.drawRoundRect(RectF(49f, 94f, 112f, 157f), 10f, 10f, p)
-    p.shader = null
-    p.color = 0xFFFFFFFF.toInt()
-    p.style = Paint.Style.STROKE
-    p.strokeWidth = 2f
-    canvas.drawRoundRect(RectF(51f, 96f, 110f, 155f), 8f, 8f, p)
-    p.style = Paint.Style.FILL
-    p.color = 0xFFB9C2CB.toInt()
-    p.strokeWidth = 2f
-    canvas.drawLine(80f, 98f, 80f, 152f, p)
-    canvas.drawLine(49f, 125f, 111f, 125f, p)
-
-    // Espejos laterales, luces delanteras y traseras.
-    p.color = 0xFFE9EDF1.toInt()
-    canvas.drawRoundRect(RectF(17f, 47f, 34f, 65f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(126f, 47f, 143f, 65f), 5f, 5f, p)
-    p.color = 0xFFFFF4D6.toInt()
-    canvas.drawRoundRect(RectF(34f, 14f, 58f, 23f), 4f, 4f, p)
-    canvas.drawRoundRect(RectF(102f, 14f, 126f, 23f), 4f, 4f, p)
-    p.color = 0xFFE84B4B.toInt()
-    canvas.drawRoundRect(RectF(28f, 192f, 47f, 204f), 4f, 4f, p)
-    canvas.drawRoundRect(RectF(113f, 192f, 132f, 204f), 4f, 4f, p)
-
-    // Contorno fino para mantener legibilidad sobre cualquier color del mapa.
-    p.style = Paint.Style.STROKE
+    p.color = 0xFFB8C3CD.toInt()
     p.strokeWidth = 2.2f
-    p.color = 0xFF8D969F.toInt()
+    p.style = Paint.Style.STROKE
+    canvas.drawLine(124f, 41f, 151f, 88f, p)
+    canvas.drawLine(105f, 54f, 132f, 101f, p)
+    p.style = Paint.Style.FILL
+
+    // Front windscreen and short hood.
+    val windshield = Path().apply {
+        moveTo(42f, 105f); lineTo(79f, 72f); lineTo(111f, 94f); lineTo(91f, 126f); close()
+    }
+    p.shader = LinearGradient(45f, 80f, 100f, 123f, 0xFF5B7486.toInt(), 0xFF10202D.toInt(), Shader.TileMode.CLAMP)
+    canvas.drawPath(windshield, p)
+    p.shader = null
+    val hood = Path().apply {
+        moveTo(31f, 111f); lineTo(52f, 91f); lineTo(91f, 126f); lineTo(80f, 143f); lineTo(39f, 132f); close()
+    }
+    p.shader = LinearGradient(35f, 105f, 83f, 143f, 0xFFFFFFFF.toInt(), 0xFFBFC9D2.toInt(), Shader.TileMode.CLAMP)
+    canvas.drawPath(hood, p)
+    p.shader = null
+
+    // Front fascia, grille, bumper and Honda-like badge.
+    p.color = 0xFF303943.toInt()
+    val grille = Path().apply {
+        moveTo(37f, 119f); lineTo(76f, 131f); lineTo(69f, 139f); lineTo(33f, 129f); close()
+    }
+    canvas.drawPath(grille, p)
+    p.color = 0xFFBFC8D0.toInt()
+    p.strokeWidth = 2f
+    canvas.drawLine(40f, 122f, 72f, 132f, p)
+    p.color = 0xFFEFF4F8.toInt()
+    canvas.drawCircle(55f, 125f, 3f, p)
+
+    // Headlamps and rear lamp accent.
+    p.color = 0xFFFFF3D3.toInt()
+    canvas.drawOval(RectF(27f, 108f, 43f, 118f), p)
+    canvas.drawOval(RectF(70f, 128f, 84f, 139f), p)
+    p.color = 0xFFE34D4D.toInt()
+    canvas.drawRoundRect(RectF(188f, 76f, 202f, 91f), 4f, 4f, p)
+
+    // Near-side wheels with metallic hubs.
+    p.color = 0xFF171B20.toInt()
+    canvas.drawRoundRect(RectF(91f, 137f, 121f, 176f), 9f, 9f, p)
+    canvas.drawRoundRect(RectF(176f, 91f, 207f, 132f), 9f, 9f, p)
+    p.color = 0xFF89939D.toInt()
+    canvas.drawRoundRect(RectF(98f, 144f, 114f, 168f), 6f, 6f, p)
+    canvas.drawRoundRect(RectF(184f, 98f, 200f, 125f), 6f, 6f, p)
+    p.color = 0xFFDCE2E8.toInt()
+    canvas.drawCircle(106f, 156f, 5f, p)
+    canvas.drawCircle(192f, 111f, 5f, p)
+
+    // Door seams, handles, mirrors and clear coat highlights.
+    p.color = 0xFF89949F.toInt()
+    p.strokeWidth = 1.5f
+    p.style = Paint.Style.STROKE
+    canvas.drawLine(116f, 93f, 151f, 133f, p)
+    canvas.drawLine(145f, 73f, 177f, 112f, p)
+    canvas.drawLine(90f, 112f, 119f, 121f, p)
+    p.style = Paint.Style.FILL
+    p.color = 0xFF697681.toInt()
+    canvas.drawRoundRect(RectF(138f, 107f, 148f, 111f), 2f, 2f, p)
+    p.color = 0xFFE9EEF3.toInt()
+    canvas.drawRoundRect(RectF(72f, 78f, 84f, 89f), 4f, 4f, p)
+    canvas.drawRoundRect(RectF(169f, 45f, 181f, 56f), 4f, 4f, p)
+    p.color = 0xFFFFFFFF.toInt()
+    p.strokeWidth = 2.5f
+    p.style = Paint.Style.STROKE
     canvas.drawPath(body, p)
     p.style = Paint.Style.FILL
     return bitmap
