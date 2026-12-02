@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -528,9 +529,37 @@ internal class MapFrame : ScreenPoint {
                 val side = if (focus == null) minOf(size.width, size.height) else minOf(size.width * focus.width, size.height * focus.height)
                 val w = markerWidthDp(side / unit) * unit
                 val h = w * marker.height / marker.width
-                // Su sombra en la calle (la foto va sin piso), y el auto encima.
-                drawOval(Color.Black.copy(alpha = 0.35f), Offset(-w * 0.55f, h * 0.22f), Size(w * 1.1f, h * 0.36f))
-                drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                // Sombra ligera sobre el asfalto.
+                drawOval(Color.Black.copy(alpha = 0.30f), Offset(-w * 0.48f, h * 0.28f), Size(w * 0.96f, h * 0.28f))
+                // Proyecta las cuatro esquinas del auto con la misma homografía que usa el mapa.
+                // Así el marcador se acuesta con el plano al inclinar el mapa, en vez de quedar flotando en pantalla.
+                val inverse = AndroidMatrix()
+                inverse.setValues(projection.values)
+                val center = floatArrayOf(you[0], you[1])
+                if (inverse.invert(inverse)) {
+                    inverse.mapPoints(center)
+                    val left = center[0] - w * 0.5f
+                    val right = center[0] + w * 0.5f
+                    val top = center[1] - h * 0.6f
+                    val bottom = center[1] + h * 0.4f
+                    val destination = floatArrayOf(left, top, right, top, left, bottom, right, bottom)
+                    AndroidMatrix().also { projectionMatrix ->
+                        projectionMatrix.setValues(projection.values)
+                        projectionMatrix.mapPoints(destination)
+                        val source = floatArrayOf(0f, 0f, marker.width.toFloat(), 0f, 0f, marker.height.toFloat(), marker.width.toFloat(), marker.height.toFloat())
+                        val imageMatrix = AndroidMatrix()
+                        if (imageMatrix.setPolyToPoly(source, 0, destination, 0, 4)) {
+                            drawIntoCanvas { canvas ->
+                                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+                                canvas.nativeCanvas.drawBitmap(marker.asAndroidBitmap(), imageMatrix, paint)
+                            }
+                        } else {
+                            drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                        }
+                    }
+                } else {
+                    drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                }
                 return@translate
             }
             scale(1f, squash, Offset.Zero) {
