@@ -277,7 +277,10 @@ class OdometerRepository(context: Context) {
                 )
             }
         }
-    }.getOrDefault(ServiceSchedule.defaults())
+    }.getOrDefault(ServiceSchedule.defaults()).let { stored ->
+        val defaults = ServiceSchedule.defaults()
+        stored + defaults.filter { candidate -> stored.none { it.id == candidate.id } }
+    }
 
     private fun JSONObject.optNullableDouble(key: String): Double? =
         if (isNull(key) || !has(key)) null else optDouble(key).takeIf { it.isFinite() }
