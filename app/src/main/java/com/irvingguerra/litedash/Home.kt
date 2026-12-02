@@ -1239,7 +1239,7 @@ private fun Parked(d: Dependencies, onWake: () -> Unit) {
                 Box(Modifier.padding(top = 12.dp)) { WeatherChip(d.weather) }
                 Label("Kecepatan  $speed km/jam", Typography.title, LocalColors.current.text, maxLines = 1)
                 Label(
-                    "Jalan  ${roadName ?: if (position == null) "Menunggu GPS" else "Mencari nama jalan…"}",
+                    "Jalan  ${roadName ?: addressStatus}",
                     Typography.body,
                     LocalColors.current.textMuted,
                     maxLines = 2,
