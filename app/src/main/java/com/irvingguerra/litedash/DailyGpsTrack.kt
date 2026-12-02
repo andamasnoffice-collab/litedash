@@ -69,15 +69,22 @@ internal class DailyGpsTrack(context: Context) {
             location.latitude == 0.0 && location.longitude == 0.0
         ) return@synchronized
 
-        val previous = lastSaved
+        var previous = lastSaved
         if (previous != null) {
             val elapsed = location.time - previous.time
-            if (elapsed <= 0L || elapsed > 120_000L) return@synchronized
-            val distance = previous.distanceTo(location).toDouble()
-            if (!distance.isFinite() || distance < 12.0) return@synchronized
-            val speed = distance / elapsed * 3_600.0
-            if (speed > 180.0) return@synchronized
-            if (location.time - lastSavedAt < 5_000L) return@synchronized
+            if (elapsed <= 0L) return@synchronized
+            // Setelah jeda GPS panjang, mulai segmen baru; jangan menolak semua titik berikutnya.
+            if (elapsed > 120_000L) {
+                previous = null
+                lastSaved = null
+                lastSavedAt = 0L
+            } else {
+                val distance = previous.distanceTo(location).toDouble()
+                if (!distance.isFinite() || distance < 12.0) return@synchronized
+                val speed = distance / elapsed * 3_600.0
+                if (speed > 180.0) return@synchronized
+                if (location.time - lastSavedAt < 5_000L) return@synchronized
+            }
         }
 
         val next = (today + Point(location.latitude, location.longitude, location.time)).takeLast(5_000)
