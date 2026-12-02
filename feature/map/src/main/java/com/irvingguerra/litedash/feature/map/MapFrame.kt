@@ -529,23 +529,25 @@ internal class MapFrame : ScreenPoint {
                 val side = if (focus == null) minOf(size.width, size.height) else minOf(size.width * focus.width, size.height * focus.height)
                 val w = markerWidthDp(side / unit) * unit
                 val h = w * marker.height / marker.width
-                // Sombra ligera sobre el asfalto.
-                drawOval(Color.Black.copy(alpha = 0.30f), Offset(-w * 0.48f, h * 0.28f), Size(w * 0.96f, h * 0.28f))
-                // Proyecta las cuatro esquinas del auto con la misma homografía que usa el mapa.
-                // Así el marcador se acuesta con el plano al inclinar el mapa, en vez de quedar flotando en pantalla.
+                // Proyecta el vehículo completo sobre el plano del mapa. La sombra ya forma parte del bitmap
+                // del coche, por lo que también queda proyectada y no aparece como una elipse flotante en pantalla.
                 val planeToScreen = AndroidMatrix()
                 planeToScreen.setValues(projection.values)
                 val screenToPlane = AndroidMatrix()
                 val center = floatArrayOf(you[0], you[1])
                 if (planeToScreen.invert(screenToPlane)) {
                     screenToPlane.mapPoints(center)
-                    val left = center[0] - w * 0.5f
-                    val right = center[0] + w * 0.5f
-                    val top = center[1] - h * 0.6f
-                    val bottom = center[1] + h * 0.4f
+                    // El punto GPS es el centro de la huella del vehículo. Antes se usaba -0.6h..+0.4h,
+                    // desplazando el coche 10% de su largo respecto de la coordenada GPS.
+                    val halfWidth = w * 0.5f
+                    val halfLength = h * 0.5f
+                    val left = center[0] - halfWidth
+                    val right = center[0] + halfWidth
+                    val top = center[1] - halfLength
+                    val bottom = center[1] + halfLength
                     val destination = floatArrayOf(left, top, right, top, left, bottom, right, bottom)
                     planeToScreen.mapPoints(destination)
-                    // drawArrow ya trasladó el canvas al centro del auto: usa coordenadas locales para evitar doble desplazamiento.
+                    // drawArrow ya trasladó el canvas al centro GPS: coordenadas locales, sin doble desplazamiento.
                     for (i in destination.indices step 2) {
                         destination[i] -= you[0]
                         destination[i + 1] -= you[1]
@@ -558,10 +560,10 @@ internal class MapFrame : ScreenPoint {
                             canvas.nativeCanvas.drawBitmap(marker.asAndroidBitmap(), imageMatrix, paint)
                         }
                     } else {
-                        drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                        drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h / 2).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
                     }
                 } else {
-                    drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                    drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h / 2).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
                 }
                 return@translate
             }
