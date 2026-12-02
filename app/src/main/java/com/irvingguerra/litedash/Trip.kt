@@ -142,6 +142,9 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
     internal var leg by mutableStateOf(TripLeg())
         private set
 
+    /** Jejak GPS hari ini, tersimpan lokal di perangkat. */
+    internal val dailyTrack by lazy { DailyGpsTrack(context) }
+
     /** Los viajes guardados; al tocarlo por primera vez, lo que quedó en curso la vez pasada pasa al historial. */
     internal val past by lazy { TripHistory(context).also { it.closeLeftOpen() } }
 
@@ -312,6 +315,8 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         }
         lastGpsAt = now
         position = l
+        // Simpan jejak harian terpisah dari odometer; filter kualitas dilakukan oleh penyimpanan lokal.
+        dailyTrack.record(l)
         speedKmh = if (l.hasSpeed()) l.speed * 3.6f else null
         val correction = gpsSpeedCorrectionKmh().coerceIn(-8, 8).toFloat()
         val correctedSpeed = speedKmh?.let { (it + correction).coerceAtLeast(0f) }
