@@ -545,15 +545,15 @@ internal class MapFrame : ScreenPoint {
 
 /**
  * Ancho del marcador del auto (dp): reducido para no tapar calles ni rutas en pantallas de auto.
- * Mantiene un tamaño legible, entre 16 y 34 dp, y nunca supera el 8 % del hueco.
+ * Se aumenta ligeramente para que el auto se distinga mejor en la pantalla del head unit; nunca supera el 9 % del hueco.
  */
 fun markerWidthDp(shortSideDp: Float): Float =
     (shortSideDp * MARKER_SHARE).coerceIn(MARKER_MIN_DP, MARKER_MAX_DP).coerceAtMost(shortSideDp * MARKER_MAX_SHARE)
 
-private const val MARKER_SHARE = 0.036f
-private const val MARKER_MAX_SHARE = 0.08f
+private const val MARKER_SHARE = 0.05f
+private const val MARKER_MAX_SHARE = 0.09f
 private const val MARKER_MIN_DP = 18f
-private const val MARKER_MAX_DP = 38f
+private const val MARKER_MAX_DP = 46f
 
 /** Puntos seguidos fuera del alcance para dejar de revisar (la ruta ya se fue lejos). */
 private const val ROUTE_OUT_POINTS = 1500
