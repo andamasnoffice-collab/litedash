@@ -637,6 +637,19 @@ internal fun createLocationCarMarker(): Bitmap {
     canvas.drawPath(body, p)
     p.shader = null
 
+    // Side shoulders and raised centre panels create a clearer 3D body volume at small map scale.
+    p.shader = LinearGradient(25f, 0f, 155f, 0f,
+        intArrayOf(0xFF66727D.toInt(), 0x00FFFFFF, 0x22FFFFFF, 0x00FFFFFF, 0xFF66727D.toInt()),
+        floatArrayOf(0f, 0.18f, 0.5f, 0.82f, 1f), Shader.TileMode.CLAMP)
+    canvas.drawPath(body, p)
+    p.shader = null
+    p.color = 0x99FFFFFF.toInt()
+    p.strokeWidth = 3f
+    p.style = Paint.Style.STROKE
+    canvas.drawLine(48f, 38f, 48f, 238f, p)
+    canvas.drawLine(132f, 38f, 132f, 238f, p)
+    p.style = Paint.Style.FILL
+
     // Front windscreen, roof and rear glass, aligned on the vehicle centreline.
     p.color = 0xFF172B3A.toInt()
     canvas.drawRoundRect(RectF(43f, 29f, 137f, 82f), 22f, 22f, p)
@@ -655,6 +668,16 @@ internal fun createLocationCarMarker(): Bitmap {
     p.shader = LinearGradient(45f, 198f, 135f, 244f, 0xFF526A7A.toInt(), 0xFF152330.toInt(), Shader.TileMode.CLAMP)
     canvas.drawRoundRect(RectF(47f, 200f, 133f, 242f), 11f, 11f, p)
     p.shader = null
+    // Glass reflections and a subtle roof crown make the top view read as a miniature model.
+    p.shader = LinearGradient(48f, 32f, 132f, 78f, 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+    canvas.drawRoundRect(RectF(49f, 34f, 131f, 43f), 6f, 6f, p)
+    p.shader = null
+    p.color = 0x55808F9C
+    p.strokeWidth = 2f
+    p.style = Paint.Style.STROKE
+    canvas.drawRoundRect(RectF(44f, 87f, 136f, 191f), 12f, 12f, p)
+    canvas.drawRoundRect(RectF(43f, 195f, 137f, 247f), 14f, 14f, p)
+    p.style = Paint.Style.FILL
 
     // Mirrors, bumpers, headlights and tail lamps.
     p.color = 0xFFE2E8ED.toInt()
