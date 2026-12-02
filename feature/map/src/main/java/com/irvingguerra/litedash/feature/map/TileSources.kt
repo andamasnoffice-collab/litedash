@@ -436,11 +436,15 @@ private fun insideShapeRingSet(shape: Shape, x: Float, y: Float): Boolean {
     return inside
 }
 
-/** Dibuja las caras laterales como cuadriláteros entre cada arista y su desplazamiento vertical. */
+/** Dibuja fachadas extruidas con sombreado direccional según la orientación de cada pared. */
 private fun drawBuildingSides(canvas: Canvas, shape: Shape, dx: Float, dy: Float, paint: Paint) {
     val points = shape.points
     val parts = shape.parts
     val face = Path()
+    val base = paint.color
+    val red = base ushr 16 and 0xFF
+    val green = base ushr 8 and 0xFF
+    val blue = base and 0xFF
     for (part in parts.indices) {
         val start = parts[part]
         val end = if (part + 1 < parts.size) parts[part + 1] else points.size / 2
@@ -451,6 +455,13 @@ private fun drawBuildingSides(canvas: Canvas, shape: Shape, dx: Float, dy: Float
             val y1 = points[i * 2 + 1]
             val x2 = points[next * 2]
             val y2 = points[next * 2 + 1]
+            // Edges running mostly east-west receive the brighter facade; perpendicular walls stay darker.
+            val horizontal = kotlin.math.abs(x2 - x1) >= kotlin.math.abs(y2 - y1)
+            val shade = if (horizontal) 0.88f else 0.68f
+            paint.color = (base and 0xFF000000.toInt()) or
+                ((red * shade).toInt().coerceIn(0, 255) shl 16) or
+                ((green * shade).toInt().coerceIn(0, 255) shl 8) or
+                (blue * shade).toInt().coerceIn(0, 255)
             face.rewind()
             face.moveTo(x1, y1)
             face.lineTo(x2, y2)
@@ -460,6 +471,7 @@ private fun drawBuildingSides(canvas: Canvas, shape: Shape, dx: Float, dy: Float
             canvas.drawPath(face, paint)
         }
     }
+    paint.color = base
 }
 
 private fun Shape.toPath(path: Path, close: Boolean): Path {
