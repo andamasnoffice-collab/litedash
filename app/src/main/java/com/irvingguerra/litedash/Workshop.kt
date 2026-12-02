@@ -649,7 +649,10 @@ private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
         }
     }
 
-    SettingsCard("Jadwal perawatan", "Pengingat dihitung dari kilometer dan/atau waktu. Interval awal adalah saran dan perlu disesuaikan dengan buku manual kendaraan.") {
+    ReminderSettings(d.reminders)
+    OdometerServiceSettings(d.odometer)
+
+    SettingsCard("Jadwal perawatan OBD", "Data sensor OBD dan jadwal servis kendaraan. Interval awal adalah saran; sesuaikan dengan buku manual.") {
         if (!reading.initialized) {
             Label("Atur odometer awal terlebih dahulu di Pengaturan kendaraan. Jadwal tetap dapat disiapkan sekarang.", Typography.small, c.warning)
         }
