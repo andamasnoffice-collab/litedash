@@ -430,7 +430,7 @@
     <!-- Escáner OBD (Taller) y velocímetro -->
     <string name="tile_speedometer">Velocímetro</string>
     <string name="tile_speedometer_help">Velocidad en el estilo que quieras · del OBD si está conectado; si no, del GPS</string>
-    <string name="workshop">Taller</string>
+    <string name="workshop">Servis &amp; Perawatan</string>
     <string name="tile_workshop_help">Acceso directo en tu inicio al Taller (escáner OBD: códigos de falla, verificación y sensores)</string>
     <string name="obd_adapter">Adaptador OBD</string>
     <string name="obd_adapter_help">Conecta el adaptador al puerto OBD (abajo del volante). Si es Bluetooth, emparéjalo en Ajustes de Android y elígelo aquí; si no aparece, toca Buscar adaptador. Si es Wi-Fi, conéctate a su red y escribe su dirección.</string>
