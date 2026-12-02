@@ -214,25 +214,26 @@ class VectorTiles(
                 val roofEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = palette.buildingEdge
                     style = Paint.Style.STROKE
-                    strokeWidth = 0.7f * density / scale
+                    strokeWidth = 0.8f * density / scale
+                }
+                val roofHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (palette.building == 0xFFD8D4CE.toInt()) 0xFFF7F4EE.toInt() else 0xFF8297AA.toInt()
+                    style = Paint.Style.STROKE
+                    strokeWidth = 0.55f * density / scale
                 }
                 for (building in t.buildings) {
-                    // 3 m por nivel aproximado; limita la altura visual para evitar edificios desproporcionados.
-                    val extrusionPx = (building.heightMeters / 9f * 2.2f * density * zoomFactor).coerceIn(2f, 22f)
-                    val dx = extrusionPx * 0.55f / scale
-                    val dy = extrusionPx * 0.85f / scale
+                    // Height follows tagged building levels; stronger extrusion makes roofs and facades readable
+                    // on a 1280x720 dashboard while retaining a strict cap for low-memory head units.
+                    val extrusionPx = (building.heightMeters / 9f * 3.6f * density * zoomFactor).coerceIn(2.5f, 34f)
+                    val dx = extrusionPx * 0.42f / scale
+                    val dy = extrusionPx * 0.78f / scale
                     if (!building.shape.touches(l - dx, tp - dy, r, b)) continue
                     val footprint = building.shape.toPath(path, close = true)
+                    // Two facade tones add directional light and make individual walls easier to distinguish.
                     drawBuildingSides(canvas, building.shape, dx, dy, side)
                     canvas.drawPath(footprint, roof)
                     canvas.drawPath(footprint, roofEdge)
-                    // Reflejo superior sutil: el techo se distingue de las fachadas.
-                    val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = if (palette.building == 0xFFD8D4CE.toInt()) 0xFFF1EEE8.toInt() else 0xFF60758A.toInt()
-                        style = Paint.Style.STROKE
-                        strokeWidth = 0.45f * density / scale
-                    }
-                    canvas.drawPath(footprint, highlight)
+                    canvas.drawPath(footprint, roofHighlight)
                 }
             }
         }
