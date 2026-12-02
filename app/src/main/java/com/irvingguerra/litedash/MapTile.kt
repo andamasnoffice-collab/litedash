@@ -483,6 +483,11 @@ private fun LiveMap(
     val mapBearing = if (session != null) youBearing(d, session, guidance) else d.trip.bearing
     val mapRoute = session?.route?.points ?: route
     val mapRouteDone = guidance?.let { it.point + it.fraction } ?: 0f
+    // Jejak hari ini hanya menjadi lapisan saat tidak ada rute navigasi aktif.
+    val dailyTrail = remember(d.trip.dailyTrack.today) {
+        d.trip.dailyTrack.today.flatMap { listOf((it.latitude * 1_000_000).toInt(), (it.longitude * 1_000_000).toInt()) }.toIntArray()
+            .takeIf { it.size >= 4 }
+    }
     val guiding = session != null
     // Solo cambia al mover o centrar el mapa (no con cada movimiento del dedo).
     val centered by remember(camera) { derivedStateOf { camera.centered } }
@@ -495,7 +500,7 @@ private fun LiveMap(
         MapCanvas(
             store, mapLat ?: position.latitude, mapLon ?: position.longitude, mapBearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
             active = active, onTap = onTap, pin = pin, onLongPress = onLongPress,
-            route = mapRoute, routeDone = mapRouteDone, fixedZoom = fixedZoom, focus = focus,
+            route = mapRoute ?: dailyTrail, routeDone = if (mapRoute != null) mapRouteDone else 0f, fixedZoom = fixedZoom, focus = focus,
             navigation = guiding, turnAhead = onRoute && session != null && turnAhead(session.route, guidance!!),
             marker = locationMarker,
         )
