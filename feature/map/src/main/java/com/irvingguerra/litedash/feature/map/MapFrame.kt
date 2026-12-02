@@ -533,19 +533,18 @@ internal class MapFrame : ScreenPoint {
                 drawOval(Color.Black.copy(alpha = 0.30f), Offset(-w * 0.48f, h * 0.28f), Size(w * 0.96f, h * 0.28f))
                 // Proyecta las cuatro esquinas del auto con la misma homografía que usa el mapa.
                 // Así el marcador se acuesta con el plano al inclinar el mapa, en vez de quedar flotando en pantalla.
-                val inverse = AndroidMatrix()
-                inverse.setValues(projection.values)
+                val planeToScreen = AndroidMatrix()
+                planeToScreen.setValues(projection.values)
+                val screenToPlane = AndroidMatrix()
                 val center = floatArrayOf(you[0], you[1])
-                if (inverse.invert(inverse)) {
-                    inverse.mapPoints(center)
+                if (planeToScreen.invert(screenToPlane)) {
+                    screenToPlane.mapPoints(center)
                     val left = center[0] - w * 0.5f
                     val right = center[0] + w * 0.5f
                     val top = center[1] - h * 0.6f
                     val bottom = center[1] + h * 0.4f
                     val destination = floatArrayOf(left, top, right, top, left, bottom, right, bottom)
-                    AndroidMatrix().also { projectionMatrix ->
-                        projectionMatrix.setValues(projection.values)
-                        projectionMatrix.mapPoints(destination)
+                    planeToScreen.mapPoints(destination)
                         val source = floatArrayOf(0f, 0f, marker.width.toFloat(), 0f, 0f, marker.height.toFloat(), marker.width.toFloat(), marker.height.toFloat())
                         val imageMatrix = AndroidMatrix()
                         if (imageMatrix.setPolyToPoly(source, 0, destination, 0, 4)) {
