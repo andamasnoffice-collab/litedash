@@ -1178,25 +1178,48 @@ private fun Modifier.hiddenWhen(hidden: () -> Boolean) = drawWithContent { if (!
 @Composable
 private fun Parked(d: Dependencies, onWake: () -> Unit) {
     val context = LocalContext.current
+    // Keep GPS active while the parked screensaver is visible; release it when leaving this screen.
+    DisposableEffect(d.trip) {
+        d.trip.acquire()
+        onDispose { d.trip.release() }
+    }
     val position = d.trip.position
-    // Read the same VehicleBus snapshot API used by the parked-mode movement gate.
-    val speed = (d.bus.value(Signal.SPEED) ?: 0f).coerceAtLeast(0f).roundToInt()
+    // VehicleBus is observable state, so the displayed value refreshes with each new reading.
+    val speed = (d.bus.value(Signal.SPEED) ?: 0f).takeIf { it.isFinite() }?.coerceAtLeast(0f)?.roundToInt() ?: 0
     var roadName by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(position?.latitude, position?.longitude) {
-        roadName = null
-        val point = position ?: return@LaunchedEffect
-        if (Geocoder.isPresent()) {
-            val lat = point.latitude
-            val lon = point.longitude
-            roadName = withContext(Dispatchers.IO) {
+    var addressStatus by remember { mutableStateOf("Menunggu GPS") }
+    // Avoid reverse-geocoding every one-second GPS fix.
+    val geocodeLat = position?.latitude?.let { (it * 10_000).toInt() }
+    val geocodeLon = position?.longitude?.let { (it * 10_000).toInt() }
+    LaunchedEffect(geocodeLat, geocodeLon) {
+        val point = position
+        if (point == null) {
+            roadName = null
+            addressStatus = "Menunggu GPS"
+            return@LaunchedEffect
+        }
+        delay(900)
+        addressStatus = "Mencari nama jalan…"
+        roadName = if (Geocoder.isPresent()) {
+            withContext(Dispatchers.IO) {
                 runCatching {
                     @Suppress("DEPRECATION")
-                    Geocoder(context, Locale.getDefault()).getFromLocation(lat, lon, 1)
+                    Geocoder(context, Locale("id", "ID")).getFromLocation(point.latitude, point.longitude, 1)
                         ?.firstOrNull()
-                        ?.let { it.thoroughfare ?: it.subThoroughfare ?: it.featureName ?: it.subLocality ?: it.locality }
+                        ?.let { address ->
+                            address.thoroughfare
+                                ?: address.subThoroughfare
+                                ?: address.featureName
+                                ?: address.subLocality
+                                ?: address.locality
+                                ?: address.subAdminArea
+                                ?: address.adminArea
+                                ?: address.getAddressLine(0)
+                        }
                 }.getOrNull()
             }
-        }
+        } else null
+        addressStatus = if (roadName.isNullOrBlank()) "Nama jalan tidak tersedia" else roadName!!
     }
     Box(
         Modifier
