@@ -472,6 +472,17 @@ private fun LiveMap(
     // Del bus (la del OBD si hay escáner, si no la del GPS): andando (o con Waze/Maps navegando) va de viaje.
     val kmh = d.bus.watch(Signal.SPEED)
     val navigating = d.navigation.instruction != null
+    // Si la guía propia está activa, el mapa del widget usa la misma cámara inclinada que la pantalla de navegación.
+    // Así no aparece una vista plana distinta al cambiar entre el mapa y el tablero.
+    val session = Driving.session
+    val guidance = session?.state
+    val onRoute = guidance != null && !guidance.offRoute
+    val mapLat = if (onRoute) guidance!!.lat else position?.latitude
+    val mapLon = if (onRoute) guidance!!.lon else position?.longitude
+    val mapBearing = if (session != null) youBearing(d, session, guidance) else d.trip.bearing
+    val mapRoute = session?.route?.points ?: route
+    val mapRouteDone = guidance?.let { it.point + it.fraction } ?: 0f
+    val guiding = session != null
     // Solo cambia al mover o centrar el mapa (no con cada movimiento del dedo).
     val centered by remember(camera) { derivedStateOf { camera.centered } }
     BoxWithConstraints(modifier) {
@@ -481,8 +492,10 @@ private fun LiveMap(
         }
         val locationMarker = rememberLocationCarMarker(d) ?: remember { createLocationCarMarker().asImageBitmap() }
         MapCanvas(
-            store, position.latitude, position.longitude, d.trip.bearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
-            active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, fixedZoom = fixedZoom, focus = focus,
+            store, mapLat ?: position.latitude, mapLon ?: position.longitude, mapBearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
+            active = active, onTap = onTap, pin = pin, onLongPress = onLongPress,
+            route = mapRoute, routeDone = mapRouteDone, fixedZoom = fixedZoom, focus = focus,
+            navigation = guiding, turnAhead = onRoute && session != null && turnAhead(session.route, guidance!!),
             marker = locationMarker,
         )
         // Con la tarjeta de un lugar abajo a la izquierda, lo de aquí estorba (al cerrarla vuelve a ti).
