@@ -714,23 +714,10 @@ private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
  * La vista trasera apunta hacia delante; el mapa gira debajo del vehículo, como en la navegación.
  */
 @Composable
-private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap? {
-    val car = d.cars.pkg(d.prefs.carModel)
-    val paint = d.prefs.carPaint
-    // El catálogo puede traer una vista superior real del modelo. Se descarga aparte y
-    // solo una vez por modelo; si no existe, se conserva el render 3/4 del auto instalado.
-    LaunchedEffect(car?.id) { if (car != null) d.cars.fetchTopView(car) }
-    val marker by produceState<ImageBitmap?>(null, car, paint) {
-        value = if (car == null) {
-            withContext(Dispatchers.Default) { createLocationCarMarker().asImageBitmap() }
-        } else {
-            val top = if (car.topView) d.cars.snapshotTopView(car, paint, MARKER_PX) else null
-            val rendered = top ?: d.cars.snapshot(car, paint, MARKER_PX, turn = REAR_TURN, floor = false)
-            rendered?.let { withContext(Dispatchers.Default) { it.solidPart().asImageBitmap() } }
-                ?: withContext(Dispatchers.Default) { createLocationCarMarker().asImageBitmap() }
-        }
-    }
-    return marker
+private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap {
+    // Marker peta memakai Honda Freed GB3 tampak atas secara konsisten,
+    // tidak bergantung pada model 3/4 yang dipilih untuk tampilan garasi.
+    return remember { createLocationCarMarker().asImageBitmap() }
 }
 
 /** Tu auto de espaldas para ponerlo sobre el mapa ([car] null = sin auto: la flecha); se dibuja y recorta fuera del hilo principal. */
