@@ -1177,6 +1177,26 @@ private fun Modifier.hiddenWhen(hidden: () -> Boolean) = drawWithContent { if (!
  */
 @Composable
 private fun Parked(d: Dependencies, onWake: () -> Unit) {
+    val context = LocalContext.current
+    val position = d.trip.position
+    val speed = (d.bus.watch(Signal.SPEED) ?: 0f).coerceAtLeast(0f).roundToInt()
+    var roadName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(position?.latitude, position?.longitude) {
+        roadName = null
+        val point = position ?: return@LaunchedEffect
+        if (Geocoder.isPresent()) {
+            val lat = point.latitude
+            val lon = point.longitude
+            roadName = withContext(Dispatchers.IO) {
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    Geocoder(context, Locale.getDefault()).getFromLocation(lat, lon, 1)
+                        ?.firstOrNull()
+                        ?.let { it.thoroughfare ?: it.subThoroughfare ?: it.featureName ?: it.subLocality ?: it.locality }
+                }.getOrNull()
+            }
+        }
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -1194,7 +1214,14 @@ private fun Parked(d: Dependencies, onWake: () -> Unit) {
                 BigTime(clock, Typography.clock.copy(fontSize = 120.sp))
                 Label(hello?.let { stringResource(R.string.two_parts, it, clock.date) } ?: clock.date, Typography.subtitle, LocalColors.current.textMuted, maxLines = 1)
                 Box(Modifier.padding(top = 12.dp)) { WeatherChip(d.weather) }
-                ParkedSong(d.music, Modifier.padding(top = 20.dp))
+                Label("Kecepatan  $speed km/jam", Typography.title, LocalColors.current.text, maxLines = 1)
+                Label(
+                    "Jalan  ${roadName ?: if (position == null) "Menunggu GPS" else "Mencari nama jalan…"}",
+                    Typography.body,
+                    LocalColors.current.textMuted,
+                    maxLines = 2,
+                )
+                ParkedSong(d.music, Modifier.padding(top = 16.dp))
             }
         }
     }
