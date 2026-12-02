@@ -1179,6 +1179,7 @@ private fun Modifier.hiddenWhen(hidden: () -> Boolean) = drawWithContent { if (!
 private fun Parked(d: Dependencies, onWake: () -> Unit) {
     val context = LocalContext.current
     val position = d.trip.position
+    // Read the same VehicleBus snapshot API used by the parked-mode movement gate.
     val speed = (d.bus.value(Signal.SPEED) ?: 0f).coerceAtLeast(0f).roundToInt()
     var roadName by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(position?.latitude, position?.longitude) {
