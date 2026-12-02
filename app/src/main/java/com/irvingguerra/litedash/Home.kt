@@ -1204,8 +1204,7 @@ private fun Parked(d: Dependencies, onWake: () -> Unit) {
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onWake),
         contentAlignment = Alignment.Center,
     ) {
-        // Sin imagen guardada, el reloj.
-        if (d.prefs.parkedView == ParkedView.IMAGE && parkedImageShown()) return@Box
+        // La vista de imagen no debe ocultar los datos del screensaver: siempre se dibujan reloj, clima, velocidad y calle.
         val clock = rememberClock()
         val hello = greeting(d.prefs.driverName)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
