@@ -545,16 +545,15 @@ internal class MapFrame : ScreenPoint {
                     val bottom = center[1] + h * 0.4f
                     val destination = floatArrayOf(left, top, right, top, left, bottom, right, bottom)
                     planeToScreen.mapPoints(destination)
-                        val source = floatArrayOf(0f, 0f, marker.width.toFloat(), 0f, 0f, marker.height.toFloat(), marker.width.toFloat(), marker.height.toFloat())
-                        val imageMatrix = AndroidMatrix()
-                        if (imageMatrix.setPolyToPoly(source, 0, destination, 0, 4)) {
-                            drawIntoCanvas { canvas ->
-                                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
-                                canvas.nativeCanvas.drawBitmap(marker.asAndroidBitmap(), imageMatrix, paint)
-                            }
-                        } else {
-                            drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                    val source = floatArrayOf(0f, 0f, marker.width.toFloat(), 0f, 0f, marker.height.toFloat(), marker.width.toFloat(), marker.height.toFloat())
+                    val imageMatrix = AndroidMatrix()
+                    if (imageMatrix.setPolyToPoly(source, 0, destination, 0, 4)) {
+                        drawIntoCanvas { canvas ->
+                            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+                            canvas.nativeCanvas.drawBitmap(marker.asAndroidBitmap(), imageMatrix, paint)
                         }
+                    } else {
+                        drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
                     }
                 } else {
                     drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
