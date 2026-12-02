@@ -10,5 +10,5 @@ class MarkerSizeTest {
 
     @Test fun smallGapNeverTakesMoreThanEightPercent() = assertEquals(18f, markerWidthDp(200f), 0.01f)
 
-    @Test fun phoneKeepsReadableMinimum() = assertEquals(18f, markerWidthDp(411f), 0.01f)
+    @Test fun phoneGetsProportionalMarker() = assertEquals(20.55f, markerWidthDp(411f), 0.01f)
 }
