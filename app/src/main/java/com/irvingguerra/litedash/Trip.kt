@@ -305,11 +305,15 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
             try {
                 fused.requestLocationUpdates(request, fusedCallback, Looper.getMainLooper())
                     .addOnSuccessListener {
-                        fusedListening = true
-                        failure = null
-                        // Fused is now active; stop duplicate native callbacks to avoid double counting.
-                        manager.removeUpdates(listener)
-                        registered = emptyList()
+                        if (listening) {
+                            fusedListening = true
+                            failure = null
+                            // Fused is now active; stop duplicate native callbacks to avoid double counting.
+                            manager.removeUpdates(listener)
+                            registered = emptyList()
+                        } else {
+                            fused.removeLocationUpdates(fusedCallback)
+                        }
                     }
                     .addOnFailureListener { error ->
                         failure = "Fused location: ${error.message ?: "tidak tersedia"}"
