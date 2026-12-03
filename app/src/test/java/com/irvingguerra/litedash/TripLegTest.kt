@@ -85,6 +85,15 @@ class TripLegTest {
     }
 
     @Test
+    fun mapAcceptsModerateGpsAccuracyWithoutRelaxingOdometerFilter() {
+        assertTrue(gpsMapFixIsUsable(80f, 1_000L))
+        assertFalse(gpsMapFixIsUsable(100.1f, 1_000L))
+        assertFalse(gpsMapFixIsUsable(80f, 20_001L))
+        assertTrue(gpsFixIsUsable(20f, 1_000L))
+        assertFalse(gpsFixIsUsable(80f, 1_000L))
+    }
+
+    @Test
     fun networkIsOnlyARecentFallbackWhenGpsIsStale() {
         assertFalse(networkFixIsUsable(10f, 1_000L, 1_000L))
         assertFalse(networkFixIsUsable(10f, 1_000L, GPS_FRESH_MS - 1))
