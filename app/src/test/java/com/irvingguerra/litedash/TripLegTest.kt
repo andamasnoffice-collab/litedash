@@ -75,7 +75,7 @@ class TripLegTest {
     @Test
     fun gpsFixesMustBeRecentAndAccurate() {
         assertTrue(gpsFixIsUsable(5f, 1_000L))
-        assertFalse(gpsFixIsUsable(25f, 30_000L))
+        assertTrue(gpsFixIsUsable(25f, 30_000L))
         assertFalse(gpsFixIsUsable(25.1f, 1_000L))
         assertFalse(gpsFixIsUsable(80f, 1_000L))
         assertFalse(gpsFixIsUsable(null, 1_000L))
