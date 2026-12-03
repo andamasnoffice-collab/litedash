@@ -65,7 +65,7 @@ object Daylight {
         val granted = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (granted) {
             val manager = context.getSystemService(LocationManager::class.java)
-            val last = manager?.newestLastKnown(runCatching { manager.getProviders(true) }.getOrDefault(emptyList()), System.currentTimeMillis())
+            val last = manager?.newestLastKnown(runCatching { manager.getProviders(true) }.getOrDefault(emptyList()))
             if (last != null) return last.latitude to last.longitude
         }
         return DEFAULT_LATITUDE to TimeZone.getDefault().rawOffset / 3_600_000.0 * 15
