@@ -559,10 +559,15 @@ fun MapCanvas(
      * null = una línea del mismo grosor en toda la pantalla.
      */
     routeWidth: Dp? = null,
+    /** Jejak GPS harian, ditampilkan sebagai bekas ban dan bukan rute navigasi. */
+    trail: IntArray? = null,
 ) {
     // La ruta en coordenadas del mundo (zoom 0), una vez: cada cuadro solo la multiplica por su zoom.
     val routeWorld = remember(route) {
         route?.let { r -> DoubleArray(r.size) { i -> if (i % 2 == 0) tileX(r[i + 1] / 1e6, 0) else tileY(r[i - 1] / 1e6, 0) } }
+    }
+    val trailWorld = remember(trail) {
+        trail?.let { r -> DoubleArray(r.size) { i -> if (i % 2 == 0) tileX(r[i + 1] / 1e6, 0) else tileY(r[i - 1] / 1e6, 0) } }
     }
     val c = LocalColors.current
     val driveZoom = store.source.maxZoom
@@ -796,7 +801,7 @@ fun MapCanvas(
                         pin?.let { tileX(it.second, zoom) } ?: Double.NaN, pin?.let { tileY(it.first, zoom) } ?: Double.NaN,
                         routeWorld, routeDone,
                         routeWidth?.let { it.toPx() * ts * n.toFloat() / (tilePx(density) * 2f.pow(driveZoom)) } ?: 0f,
-                        routeArrows = canFlow,
+                        routeArrows = canFlow, trailWorld = trailWorld,
                     )
                 }
                 // Leer el avance aquí solo vuelve a pintar (no rehace el cuadro).
