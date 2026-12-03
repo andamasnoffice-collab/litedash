@@ -114,6 +114,8 @@ internal class MapFrame : ScreenPoint {
      */
     private val routeAhead = Segments()
     private val routeBehind = Segments()
+    /** Jejak GPS harian: dua bekas ban abu-abu, terpisah dari garis rute navigasi. */
+    private val tireTracks = Segments()
     private val ribbonLine = android.graphics.Path()
     private val ribbon = android.graphics.Path()
     private var ribbonX = Float.NaN
@@ -194,6 +196,28 @@ internal class MapFrame : ScreenPoint {
         }
         traceRun(world, n, (i + 1).coerceIn(1, count - 1), count - 1, fromX, fromY, routeAhead)
         outlineRibbon()
+    }
+
+    /** Proyecta el recorrido diario sin convertirlo en ruta de navegación. */
+    private fun traceTrail(world: DoubleArray?, n: Double) {
+        tireTracks.clear()
+        if (world == null || world.size < 4) return
+        var lastX = planeX(world, n, 0)
+        var lastY = planeY(world, n, 0)
+        for (i in 1 until world.size / 2) {
+            val x = planeX(world, n, i)
+            val y = planeY(world, n, i)
+            if (abs(x - lastX) + abs(y - lastY) >= 2 * unit) {
+                val clipped = routeSeg
+                if (clipToView(lastX, lastY, x, y, clipped)) {
+                    projection.toScreen(clipped[0], clipped[1], routeAt)
+                    val ax = routeAt[0]; val ay = routeAt[1]
+                    projection.toScreen(clipped[2], clipped[3], routeAt)
+                    tireTracks.add(ax, ay, routeAt[0], routeAt[1])
+                }
+            }
+            lastX = x; lastY = y
+        }
     }
 
     /** Une los tramos de lo que falta en un trazo: los que siguen al anterior van de corrido. */
@@ -354,6 +378,7 @@ internal class MapFrame : ScreenPoint {
         routeDone: Float = 0f,
         routePlaneWidth: Float = 0f,
         routeArrows: Boolean = false,
+        trailWorld: DoubleArray? = null,
     ) {
         if (density != arrowFor) {
             arrowFor = density
@@ -386,6 +411,7 @@ internal class MapFrame : ScreenPoint {
         routeWide = routePlaneWidth
         river = if (names != null && zoom >= names.maxZoom) (ts / labelTs).coerceIn(1f, 2f) else 1f
         traceRoute(routeWorld, n, routeDone)
+        traceTrail(trailWorld, n)
         // Las flechitas solo donde la pantalla da para ellas; si no, la ruta va sola en sus tres capas.
         if (routeWide <= 0f && routeArrows) joinFlow() else flowLine.rewind()
         squash = 1f - 0.3f * tilt
@@ -466,6 +492,7 @@ internal class MapFrame : ScreenPoint {
         }
         // En los mapas planos, la ruta «río» debajo de los nombres: resplandor, orilla clara, la línea y, encima, las
         // flechitas que avanzan hacia donde vas. Lo recorrido, en gris.
+        if (tireTracks.size > 0) drawIntoCanvas { drawTireTracks(it.nativeCanvas, tireTracks) }
         if (routeWide <= 0f && routeAhead.size + routeBehind.size > 0) drawIntoCanvas {
             val canvas = it.nativeCanvas
             val line = if (dark) RIVER_NIGHT else RIVER_DAY
@@ -498,6 +525,43 @@ internal class MapFrame : ScreenPoint {
         routePaint.color = argb
         routePaint.strokeWidth = width
         canvas.drawLines(segments.points, 0, segments.size, routePaint)
+    }
+
+    /** Dos líneas cortas y discretas: la huella izquierda y derecha del neumático. */
+    private fun drawTireTracks(canvas: android.graphics.Canvas, segments: Segments) {
+        val p = segments.points
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeWidth = 2.2f * unit
+            color = 0x99545B63.toInt()
+        }
+        val gap = 2.8f * unit
+        val offset = FloatArray(segments.size)
+        var i = 0
+        while (i < segments.size) {
+            val dx = p[i + 2] - p[i]
+            val dy = p[i + 3] - p[i + 1]
+            val length = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001f)
+            val ox = -dy / length * gap
+            val oy = dx / length * gap
+            offset[i] = p[i] + ox; offset[i + 1] = p[i + 1] + oy
+            offset[i + 2] = p[i + 2] + ox; offset[i + 3] = p[i + 3] + oy
+            i += 4
+        }
+        canvas.drawLines(offset, 0, offset.size, paint)
+        i = 0
+        while (i < segments.size) {
+            val dx = p[i + 2] - p[i]
+            val dy = p[i + 3] - p[i + 1]
+            val length = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001f)
+            val ox = dy / length * gap
+            val oy = -dx / length * gap
+            offset[i] = p[i] + ox; offset[i + 1] = p[i + 1] + oy
+            offset[i + 2] = p[i + 2] + ox; offset[i + 3] = p[i + 3] + oy
+            i += 4
+        }
+        canvas.drawLines(offset, 0, offset.size, paint)
     }
 
     /** El punto ([x], [y]) de la vista en el mapa (latitud, longitud); null si cae en el cielo o aún no hay cuadro. */
