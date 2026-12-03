@@ -311,7 +311,7 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         val previous = smoothedHeading
         val result = if (previous == null) target else {
             val delta = ((target - previous + 540f) % 360f) - 180f
-            (previous + delta * if (moved != null) 0.45f else 0.18f + 360f) % 360f
+            (previous + delta * (if (moved != null) 0.45f else 0.18f) + 360f) % 360f
         }
         smoothedHeading = (result + 360f) % 360f
         return smoothedHeading
