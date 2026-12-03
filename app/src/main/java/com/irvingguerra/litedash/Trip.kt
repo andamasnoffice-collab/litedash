@@ -56,19 +56,25 @@ import com.irvingguerra.litedash.core.vehicle.VehicleBus
 import kotlinx.coroutines.delay
 
 /** El GPS reciente siempre manda sobre la ubicación aproximada de la red. */
-internal const val GPS_FRESH_MS = 15_000L
+internal const val GPS_FRESH_MS = 5_000L
 /** Un fix GPS con más error no mueve el marcador ni alimenta el odómetro. */
 internal const val GPS_MAX_ACCURACY_METERS = 25f
 /** La red solo sirve como respaldo visual, nunca como dato de viaje. */
-internal const val NETWORK_MAX_ACCURACY_METERS = 50f
-internal const val LOCATION_MAX_AGE_MS = 30_000L
+internal const val NETWORK_MAX_ACCURACY_METERS = 100f
+internal const val GPS_MAP_MAX_ACCURACY_METERS = 100f
+internal const val LOCATION_MAX_AGE_MS = 20_000L
 
 /** Política pura para validar fix GPS: evita depender de coordenadas viejas o de baja precisión. */
 internal fun gpsFixIsUsable(accuracyMeters: Float?, ageMs: Long): Boolean =
     accuracyMeters != null && accuracyMeters.isFinite() &&
         accuracyMeters in 0f..GPS_MAX_ACCURACY_METERS && ageMs in 0L..LOCATION_MAX_AGE_MS
 
-/** La red solo puede mover el mapa cuando el GPS lleva tiempo sin entregar un fix válido. */
+/** Fix GPS para mover el mapa: tolerante para que una antena débil no congele el marcador. */
+internal fun gpsMapFixIsUsable(accuracyMeters: Float?, ageMs: Long): Boolean =
+    accuracyMeters != null && accuracyMeters.isFinite() &&
+        accuracyMeters in 0f..GPS_MAP_MAX_ACCURACY_METERS && ageMs in 0L..LOCATION_MAX_AGE_MS
+
+/** La red solo puede mover el mapa cuando el GPS lleva 5 s sin entregar un fix válido. */
 internal fun networkFixIsUsable(accuracyMeters: Float?, ageMs: Long, gpsAgeMs: Long): Boolean =
     accuracyMeters != null && accuracyMeters.isFinite() &&
         accuracyMeters in 0f..NETWORK_MAX_ACCURACY_METERS &&
@@ -135,7 +141,7 @@ internal fun LocationManager.newestLastKnown(providers: List<String>, nowWallMs:
         val age = nowWallMs - location.time
         when (location.provider) {
             LocationManager.GPS_PROVIDER -> location.hasAccuracy() &&
-                gpsFixIsUsable(location.accuracy, age)
+                gpsMapFixIsUsable(location.accuracy, age)
             LocationManager.NETWORK_PROVIDER -> location.hasAccuracy() &&
                 networkFixIsUsable(location.accuracy, age, GPS_FRESH_MS)
             else -> false
@@ -356,7 +362,7 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
             return
         }
         // Descarta fixes viejos, sin precisión declarada o con margen de error demasiado grande.
-        if (!l.hasAccuracy() || !gpsFixIsUsable(l.accuracy, ageMs)) return
+        if (!l.hasAccuracy() || !gpsMapFixIsUsable(l.accuracy, ageMs)) return
         lastGpsAt = now
         position = l
         // Simpan jejak harian terpisah dari odometer; filter kualitas dilakukan oleh penyimpanan lokal.
@@ -367,7 +373,7 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         bus.publish(Signal.SPEED, correctedSpeed, Source.GPS)
         if ((speedKmh ?: 0f) > 3f) heading(l)?.let { bearing = it }
         // Solo puntos buenos y en movimiento: parado, el GPS "camina" solo unos metros.
-        if (l.accuracy <= 30f && (speedKmh ?: 0f) > 3f) {
+        if (gpsFixIsUsable(l.accuracy, ageMs) && (speedKmh ?: 0f) > 3f) {
             val previous = last
             val segmentMeters = previous?.distanceTo(l)?.toDouble()
             val elapsedMs = previous?.let { l.time - it.time }
