@@ -500,7 +500,8 @@ private fun LiveMap(
         MapCanvas(
             store, mapLat ?: position.latitude, mapLon ?: position.longitude, mapBearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
             active = active, onTap = onTap, pin = pin, onLongPress = onLongPress,
-            route = mapRoute ?: dailyTrail, routeDone = if (mapRoute != null) mapRouteDone else 0f, fixedZoom = fixedZoom, focus = focus,
+            route = mapRoute, routeDone = mapRouteDone, fixedZoom = fixedZoom, focus = focus,
+            trail = dailyTrail.takeIf { mapRoute == null },
             navigation = guiding, turnAhead = onRoute && session != null && turnAhead(session.route, guidance!!),
             marker = locationMarker,
         )
