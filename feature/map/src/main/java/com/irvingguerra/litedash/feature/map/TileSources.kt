@@ -312,7 +312,7 @@ class VectorTiles(
      */
     private fun template(): String? {
         val now = System.currentTimeMillis()
-        val file = File(File(app.filesDir, folder), "tilejson")
+        val file = File(File(app.filesDir, folder), "tilejson_backup")
         synchronized(this) {
             if (!templateRead) {
                 templateRead = true
@@ -356,7 +356,8 @@ class VectorTiles(
         const val NAMES_KEPT = 48
         const val TEMPLATE_MS = 7 * 86_400_000L
         const val TEMPLATE_RETRY_MS = 10 * 60_000L
-        const val TILEJSON = "https://tiles.openfreemap.org/planet"
+        // OpenFreeMap documents this mirror for networks that block the primary /planet path.
+        const val TILEJSON = "https://tiles.openfreemap.org/backup_planet"
         /** Grosor de cada tipo de calle en el zoom 16 (dp), en el orden de [RoadTier]. */
         val ROAD_WIDTH = floatArrayOf(7f, 5.5f, 4.5f, 2.8f, 1.6f)
         /** A escala real, cada tipo de calle contra el ancho que se pide (tu auto): una normal es más ancha que el auto. */
