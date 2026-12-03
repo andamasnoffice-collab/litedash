@@ -61,8 +61,8 @@ internal const val GPS_FRESH_MS = 5_000L
 internal const val GPS_MAX_ACCURACY_METERS = 25f
 /** La red solo sirve como respaldo visual, nunca como dato de viaje. */
 internal const val NETWORK_MAX_ACCURACY_METERS = 100f
-internal const val GPS_MAP_MAX_ACCURACY_METERS = 100f
-internal const val LOCATION_MAX_AGE_MS = 20_000L
+internal const val GPS_MAP_MAX_ACCURACY_METERS = 200f
+internal const val LOCATION_MAX_AGE_MS = 30_000L
 
 /** Política pura para validar fix GPS: evita depender de coordenadas viejas o de baja precisión. */
 internal fun gpsFixIsUsable(accuracyMeters: Float?, ageMs: Long): Boolean =
