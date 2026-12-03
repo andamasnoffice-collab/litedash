@@ -296,7 +296,7 @@ class WeatherRepository(private val context: Context, private val prefs: Prefere
         val manager = context.getSystemService(LocationManager::class.java) ?: return known
         // La última conocida y qué proveedores están prendidos se leen del sistema (binder): fuera del hilo principal.
         val (last, providers) = withContext(Dispatchers.IO) {
-            val last = manager.newestLastKnown(manager.getProviders(true))
+            val last = manager.newestLastKnown(manager.getProviders(true), System.currentTimeMillis())
             // "fused" existe desde Android 12; el GPS solo con la ubicación precisa (con la aproximada no se puede).
             val fused = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(LocationManager.FUSED_PROVIDER) else emptyList()
             val gps = if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) listOf(LocationManager.GPS_PROVIDER) else emptyList()
