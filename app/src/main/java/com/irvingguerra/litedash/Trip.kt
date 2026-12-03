@@ -55,8 +55,24 @@ import com.irvingguerra.litedash.core.vehicle.Source
 import com.irvingguerra.litedash.core.vehicle.VehicleBus
 import kotlinx.coroutines.delay
 
-/** Un punto del GPS de hace menos que esto manda sobre la red. */
-private const val GPS_FRESH_MS = 5_000L
+/** El GPS reciente siempre manda sobre la ubicación aproximada de la red. */
+internal const val GPS_FRESH_MS = 15_000L
+/** Un fix GPS con más error no mueve el marcador ni alimenta el odómetro. */
+internal const val GPS_MAX_ACCURACY_METERS = 25f
+/** La red solo sirve como respaldo visual, nunca como dato de viaje. */
+internal const val NETWORK_MAX_ACCURACY_METERS = 50f
+internal const val LOCATION_MAX_AGE_MS = 30_000L
+
+/** Política pura para validar fix GPS: evita depender de coordenadas viejas o de baja precisión. */
+internal fun gpsFixIsUsable(accuracyMeters: Float?, ageMs: Long): Boolean =
+    accuracyMeters != null && accuracyMeters.isFinite() &&
+        accuracyMeters in 0f..GPS_MAX_ACCURACY_METERS && ageMs in 0L..LOCATION_MAX_AGE_MS
+
+/** La red solo puede mover el mapa cuando el GPS lleva tiempo sin entregar un fix válido. */
+internal fun networkFixIsUsable(accuracyMeters: Float?, ageMs: Long, gpsAgeMs: Long): Boolean =
+    accuracyMeters != null && accuracyMeters.isFinite() &&
+        accuracyMeters in 0f..NETWORK_MAX_ACCURACY_METERS &&
+        ageMs in 0L..LOCATION_MAX_AGE_MS && gpsAgeMs >= GPS_FRESH_MS
 
 /**
  * Un viaje termina tras este rato sin avanzar (estacionado, apagado o con la pantalla dormida): el
@@ -106,7 +122,7 @@ internal data class TripLeg(val meters: Double = 0.0, val movingMs: Long = 0L, v
  * sistema: fuera del hilo principal. Quien llama revisa antes el permiso.
  */
 @SuppressLint("MissingPermission")
-internal fun LocationManager.newestLastKnown(providers: List<String>): Location? =
+internal fun LocationManager.newestLastKnown(providers: List<String>, nowWallMs: Long): Location? =
     providers.mapNotNull { p ->
         try {
             getLastKnownLocation(p)
@@ -114,6 +130,15 @@ internal fun LocationManager.newestLastKnown(providers: List<String>): Location?
             null // el proveedor no existe en esta pantalla
         } catch (e: SecurityException) {
             null // se quitó el permiso
+        }
+    }.filter { location ->
+        val age = nowWallMs - location.time
+        when (location.provider) {
+            LocationManager.GPS_PROVIDER -> location.hasAccuracy() &&
+                gpsFixIsUsable(location.accuracy, age)
+            LocationManager.NETWORK_PROVIDER -> location.hasAccuracy() &&
+                networkFixIsUsable(location.accuracy, age, GPS_FRESH_MS)
+            else -> false
         }
     }.maxByOrNull { it.time }
 
@@ -250,7 +275,7 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         // Mientras llega el primer punto, la última conocida (el mapa no espera en blanco). Es una
         // llamada al sistema: fuera del hilo principal (el estado se puede escribir desde ahí).
         if (position == null) thread(name = "last-location") {
-            val last = manager.newestLastKnown(providers)
+            val last = manager.newestLastKnown(providers, System.currentTimeMillis())
             // En el principal: si mientras tanto llegó un punto, no se pisa con uno más viejo.
             if (last != null && (last.latitude != 0.0 || last.longitude != 0.0)) main.post { if (position == null) position = last }
         }
@@ -321,12 +346,17 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         // Sin señal, algunas pantallas mandan 0,0 como si fuera un punto (el mapa se iba al mar): se ignora.
         if (l.latitude == 0.0 && l.longitude == 0.0) return
         val now = SystemClock.elapsedRealtime()
+        val ageMs = System.currentTimeMillis() - l.time
         if (l.provider != LocationManager.GPS_PROVIDER) {
-            // La red solo mueve el punto del mapa: no trae velocidad ni rumbo y no cuenta para el viaje
-            // (sin GPS, el velocímetro se queda con lo último en vez de apagarse en un túnel).
-            if (now - lastGpsAt >= GPS_FRESH_MS) position = l
+            // La red solo es respaldo visual: precisión limitada, sin velocidad/rumbo/odómetro.
+            val gpsAgeMs = if (lastGpsAt == 0L) Long.MAX_VALUE else now - lastGpsAt
+            if (l.provider == LocationManager.NETWORK_PROVIDER && l.hasAccuracy() &&
+                networkFixIsUsable(l.accuracy, ageMs, gpsAgeMs)
+            ) position = l
             return
         }
+        // Descarta fixes viejos, sin precisión declarada o con margen de error demasiado grande.
+        if (!l.hasAccuracy() || !gpsFixIsUsable(l.accuracy, ageMs)) return
         lastGpsAt = now
         position = l
         // Simpan jejak harian terpisah dari odometer; filter kualitas dilakukan oleh penyimpanan lokal.
