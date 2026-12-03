@@ -2,6 +2,7 @@ package com.irvingguerra.litedash
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.LinearGradient
@@ -736,7 +737,13 @@ private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap {
         val bitmap = pkg?.let { car ->
             withContext(Dispatchers.Default) {
                 if (car.topView) {
-                    d.cars.snapshotTopView(car, paint, LOCATION_MARKER_PX)
+                    // Some catalog top-view renders arrive with the vehicle axis sideways.
+                    // Normalize the front to the top of the bitmap; MapFrame keeps the marker
+                    // upright while the map rotates underneath it.
+                    d.cars.snapshotTopView(car, paint, LOCATION_MARKER_PX)?.let { image ->
+                        val rotation = Matrix().apply { postRotate(-90f) }
+                        Bitmap.createBitmap(image, 0, 0, image.width, image.height, rotation, true)
+                    }
                 } else {
                     d.cars.snapshot(car, paint, LOCATION_MARKER_PX, turn = REAR_TURN, floor = false)
                 }
