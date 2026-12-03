@@ -176,7 +176,6 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core)
     implementation(libs.profileinstaller)
-    implementation(libs.play.services.location)
     testImplementation(libs.junit)
     // org.json de verdad en las pruebas (el de Android es solo un esqueleto fuera del equipo).
     testImplementation(libs.json)
