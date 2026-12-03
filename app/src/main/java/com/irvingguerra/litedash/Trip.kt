@@ -270,6 +270,7 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         last = null
         // Al volver (quizá horas después y en otro lugar), el rumbo no se calcula desde el punto de antes.
         courseFrom = null
+        smoothedHeading = null
         bus.publish(Signal.SPEED, null, Source.GPS)
     }
 
@@ -290,6 +291,7 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
 
     /** Donde se midió el último rumbo calculado con el avance (para cuando el GPS no da uno confiable). */
     private var courseFrom: Location? = null
+    private var smoothedHeading: Float? = null
 
     /**
      * Hacia dónde vas: el rumbo del GPS si es confiable; si no lo trae o viene impreciso (algunas pantallas mandan 0°),
@@ -297,10 +299,22 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
      */
     private fun heading(l: Location): Float? {
         val from = courseFrom
-        val moved = if (from != null && from.distanceTo(l) >= COURSE_METERS) ((from.bearingTo(l) + 360f) % 360f).also { courseFrom = l } else null
+        val moved = if (from != null && from.distanceTo(l) >= COURSE_METERS) {
+            ((from.bearingTo(l) + 360f) % 360f).also { courseFrom = l }
+        } else null
         if (from == null) courseFrom = l
-        val trusted = l.hasBearing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !l.hasBearingAccuracy() || l.bearingAccuracyDegrees <= MAX_BEARING_ERROR)
-        return if (trusted) l.bearing else moved
+        val trusted = l.hasBearing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            !l.hasBearingAccuracy() || l.bearingAccuracyDegrees <= MAX_BEARING_ERROR)
+        // Arah dari perpindahan posisi lebih dapat diandalkan daripada kompas GPS yang meloncat.
+        val target = moved ?: if (trusted) l.bearing else null
+        if (target == null) return smoothedHeading
+        val previous = smoothedHeading
+        val result = if (previous == null) target else {
+            val delta = ((target - previous + 540f) % 360f) - 180f
+            (previous + delta * if (moved != null) 0.45f else 0.18f + 360f) % 360f
+        }
+        smoothedHeading = (result + 360f) % 360f
+        return smoothedHeading
     }
 
     private fun update(l: Location) {
