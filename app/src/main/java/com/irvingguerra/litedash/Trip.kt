@@ -6,6 +6,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -221,6 +227,14 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
     /** Reloj de arranque de cuando dejó de escuchar (0 = nunca). */
     private var releasedAt = 0L
     private val manager by lazy { context.getSystemService(LocationManager::class.java) }
+    /** Google Maps-style fused positioning: GNSS, Wi-Fi and cellular sources are combined by Play services. */
+    private val fused by lazy { LocationServices.getFusedLocationProviderClient(context) }
+    private var fusedListening = false
+    private val fusedCallback = object : LocationCallback() {
+        override fun onLocationResult(result: LocationResult) {
+            result.locations.forEach(::update)
+        }
+    }
     // Compat: en Android 6–10 LocationListener tiene más métodos abstractos que el lambda no
     // implementa (AbstractMethodError al perder el GPS o apagar la ubicación).
     private val listener = LocationListenerCompat { update(it) }
@@ -278,6 +292,42 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
                 false
             }
         }
+        // Prefer Google Play services fused fixes (same provider family used by Google Maps).
+        // Keep native providers as fallback until fused registration succeeds.
+        if (granted(Manifest.permission.ACCESS_FINE_LOCATION) || granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+            val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000L)
+                .setMinUpdateIntervalMillis(500L)
+                .setMinUpdateDistanceMeters(0f)
+                .setMaxUpdateDelayMillis(0L)
+                .setMaxUpdateAgeMillis(0L)
+                .setWaitForAccurateLocation(false)
+                .build()
+            try {
+                fused.requestLocationUpdates(request, fusedCallback, Looper.getMainLooper())
+                    .addOnSuccessListener {
+                        fusedListening = true
+                        failure = null
+                        // Fused is now active; stop duplicate native callbacks to avoid double counting.
+                        manager.removeUpdates(listener)
+                        registered = emptyList()
+                    }
+                    .addOnFailureListener { error ->
+                        failure = "Fused location: ${error.message ?: "tidak tersedia"}"
+                    }
+                fused.getCurrentLocation(
+                    com.google.android.gms.location.CurrentLocationRequest.Builder()
+                        .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                        .setMaxUpdateAgeMillis(0L)
+                        .setDurationMillis(10_000L)
+                        .build(),
+                    null
+                ).addOnSuccessListener { location -> if (location != null) update(location) }
+            } catch (e: SecurityException) {
+                failure = "Fused location: tanpa izin"
+            } catch (e: RuntimeException) {
+                failure = "Fused location: ${e.message ?: "tidak tersedia"}"
+            }
+        }
         // Mientras llega el primer punto, la última conocida (el mapa no espera en blanco). Es una
         // llamada al sistema: fuera del hilo principal (el estado se puede escribir desde ahí).
         if (position == null) thread(name = "last-location") {
@@ -292,6 +342,8 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         if (users > 0) return
         if (listening) {
             manager.removeUpdates(listener)
+            if (fusedListening) fused.removeLocationUpdates(fusedCallback)
+            fusedListening = false
             listening = false
             registered = emptyList()
         }
