@@ -335,7 +335,10 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         dailyTrack.record(l)
         speedKmh = if (l.hasSpeed()) l.speed * 3.6f else null
         val correction = gpsSpeedCorrectionKmh().coerceIn(-8, 8).toFloat()
-        val correctedSpeed = speedKmh?.let { (it + correction).coerceAtLeast(0f) }
+        // GPS speed jitters a little while stopped. Never let calibration create artificial motion.
+        val correctedSpeed = speedKmh?.let {
+            if (it <= MOVING_KMH.toFloat()) 0f else (it + correction).coerceAtLeast(0f)
+        }
         bus.publish(Signal.SPEED, correctedSpeed, Source.GPS)
         if ((speedKmh ?: 0f) > 3f) heading(l)?.let { bearing = it }
         // Solo puntos buenos y en movimiento: parado, el GPS "camina" solo unos metros.
