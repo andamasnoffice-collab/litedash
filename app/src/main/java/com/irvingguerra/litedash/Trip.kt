@@ -335,32 +335,49 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         dailyTrack.record(l)
         speedKmh = if (l.hasSpeed()) l.speed * 3.6f else null
         val correction = gpsSpeedCorrectionKmh().coerceIn(-8, 8).toFloat()
-        // GPS speed jitters a little while stopped. Never let calibration create artificial motion.
-        val correctedSpeed = speedKmh?.let {
-            if (it <= MOVING_KMH.toFloat()) 0f else (it + correction).coerceAtLeast(0f)
+        val previous = last
+        val segmentMeters = previous?.distanceTo(l)?.toDouble()
+        val elapsedMs = previous?.let { l.time - it.time }
+        val segmentKmh = if (segmentMeters != null && elapsedMs != null && elapsedMs > 0L) {
+            segmentMeters / elapsedMs * 3_600.0
+        } else null
+
+        // Confirm movement from consecutive, accurate GPS fixes as well as the GPS speed.
+        // This prevents a stationary GPS drift or a one-off speed spike from activating calibration.
+        val confirmedMoving = l.accuracy <= 30f &&
+            (speedKmh ?: 0f) > MOVING_KMH.toFloat() &&
+            elapsedMs != null && elapsedMs in 1L..MAX_ODOMETER_GPS_GAP_MS &&
+            segmentMeters != null && segmentMeters > 0.0 &&
+            segmentKmh != null && segmentKmh in MIN_ODOMETER_GPS_SPEED_KMH..MAX_ODOMETER_GPS_SPEED_KMH
+
+        // Do not apply the offset while stopped or until actual movement is confirmed.
+        val correctedSpeed = if (confirmedMoving) {
+            ((speedKmh ?: 0f) + correction).coerceAtLeast(0f)
+        } else {
+            0f
         }
         bus.publish(Signal.SPEED, correctedSpeed, Source.GPS)
-        if ((speedKmh ?: 0f) > 3f) heading(l)?.let { bearing = it }
-        // Solo puntos buenos y en movimiento: parado, el GPS "camina" solo unos metros.
-        if (l.accuracy <= 30f && (speedKmh ?: 0f) > 3f) {
-            val previous = last
-            val segmentMeters = previous?.distanceTo(l)?.toDouble()
-            val elapsedMs = previous?.let { l.time - it.time }
-            // Odometer segments must be consecutive, recent and physically plausible. A long GPS
-            // outage, duplicate fix or position jump is skipped rather than added to total mileage.
-            if (segmentMeters != null && segmentMeters.isFinite() && segmentMeters > 0.0 &&
-                elapsedMs != null && elapsedMs in 1L..MAX_ODOMETER_GPS_GAP_MS
-            ) {
-                val segmentKmh = segmentMeters / elapsedMs * 3_600.0
-                if (segmentKmh in MIN_ODOMETER_GPS_SPEED_KMH..MAX_ODOMETER_GPS_SPEED_KMH) {
-                    val correctedSegmentMeters = segmentMeters * ((segmentKmh + correction).coerceAtLeast(0.0) / segmentKmh)
-                    runCatching { onAcceptedGpsDistance?.invoke(correctedSegmentMeters / 1_000.0) }
-                }
-            }
+
+        if (confirmedMoving) heading(l)?.let { bearing = it }
+
+        if (confirmedMoving) {
+            val correctedSegmentMeters = segmentMeters!! *
+                ((segmentKmh!! + correction).coerceAtLeast(0.0) / segmentKmh)
+            runCatching { onAcceptedGpsDistance?.invoke(correctedSegmentMeters / 1_000.0) }
+
             // El de antes ya había terminado (horas sin avanzar): este punto empieza otro y aquel se guarda.
             if (leg.over(now)) close(leg)
-            leg = leg.moved(now, segmentMeters ?: 0.0)
-            last = l
+            leg = leg.moved(now, segmentMeters!!)
+            // El que va en curso se anota cada minuto: si la pantalla se apaga con el auto, no se pierde.
+            if (now - keptAt >= TRIP_KEEP_MS) {
+                keptAt = now
+                leg.finished(now, System.currentTimeMillis())?.let { history()?.keepOpen(it) }
+            }
+        }
+
+        // Keep the latest accurate fix as the next segment's baseline, including while stationary.
+        // This avoids counting a long stop as one large distance jump when the vehicle starts again.
+        if (l.accuracy <= 30f) last = l
             // El que va en curso se anota cada minuto: si la pantalla se apaga con el auto, no se pierde.
             if (now - keptAt >= TRIP_KEEP_MS) {
                 keptAt = now
