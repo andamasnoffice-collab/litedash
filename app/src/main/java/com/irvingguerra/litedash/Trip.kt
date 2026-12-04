@@ -3,6 +3,7 @@ package com.irvingguerra.litedash
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
@@ -36,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.location.LocationListenerCompat
+import androidx.core.content.ContextCompat
 import kotlin.concurrent.thread
 import java.text.NumberFormat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -141,6 +143,9 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
     /** El viaje tal como va (puede haber terminado: ver [current]). */
     internal var leg by mutableStateOf(TripLeg())
         private set
+
+    /** Jejak GPS hari ini, tersimpan lokal di perangkat. */
+    internal val dailyTrack by lazy { DailyGpsTrack(context) }
 
     /** Los viajes guardados; al tocarlo por primera vez, lo que quedó en curso la vez pasada pasa al historial. */
     internal val past by lazy { TripHistory(context).also { it.closeLeftOpen() } }
@@ -267,6 +272,7 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         last = null
         // Al volver (quizá horas después y en otro lugar), el rumbo no se calcula desde el punto de antes.
         courseFrom = null
+        smoothedHeading = null
         bus.publish(Signal.SPEED, null, Source.GPS)
     }
 
@@ -287,6 +293,7 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
 
     /** Donde se midió el último rumbo calculado con el avance (para cuando el GPS no da uno confiable). */
     private var courseFrom: Location? = null
+    private var smoothedHeading: Float? = null
 
     /**
      * Hacia dónde vas: el rumbo del GPS si es confiable; si no lo trae o viene impreciso (algunas pantallas mandan 0°),
@@ -294,10 +301,22 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
      */
     private fun heading(l: Location): Float? {
         val from = courseFrom
-        val moved = if (from != null && from.distanceTo(l) >= COURSE_METERS) ((from.bearingTo(l) + 360f) % 360f).also { courseFrom = l } else null
+        val moved = if (from != null && from.distanceTo(l) >= COURSE_METERS) {
+            ((from.bearingTo(l) + 360f) % 360f).also { courseFrom = l }
+        } else null
         if (from == null) courseFrom = l
-        val trusted = l.hasBearing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !l.hasBearingAccuracy() || l.bearingAccuracyDegrees <= MAX_BEARING_ERROR)
-        return if (trusted) l.bearing else moved
+        val trusted = l.hasBearing() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            !l.hasBearingAccuracy() || l.bearingAccuracyDegrees <= MAX_BEARING_ERROR)
+        // Arah dari perpindahan posisi lebih dapat diandalkan daripada kompas GPS yang meloncat.
+        val target = moved ?: if (trusted) l.bearing else null
+        if (target == null) return smoothedHeading
+        val previous = smoothedHeading
+        val result = if (previous == null) target else {
+            val delta = ((target - previous + 540f) % 360f) - 180f
+            (previous + delta * (if (moved != null) 0.45f else 0.18f) + 360f) % 360f
+        }
+        smoothedHeading = (result + 360f) % 360f
+        return smoothedHeading
     }
 
     private fun update(l: Location) {
@@ -312,37 +331,53 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         }
         lastGpsAt = now
         position = l
+        // Simpan jejak harian terpisah dari odometer; filter kualitas dilakukan oleh penyimpanan lokal.
+        dailyTrack.record(l)
         speedKmh = if (l.hasSpeed()) l.speed * 3.6f else null
         val correction = gpsSpeedCorrectionKmh().coerceIn(-8, 8).toFloat()
-        val correctedSpeed = speedKmh?.let { (it + correction).coerceAtLeast(0f) }
+        val previous = last
+        val segmentMeters = previous?.distanceTo(l)?.toDouble()
+        val elapsedMs = previous?.let { l.time - it.time }
+        val segmentKmh = if (segmentMeters != null && elapsedMs != null && elapsedMs > 0L) {
+            segmentMeters / elapsedMs * 3_600.0
+        } else null
+
+        // Confirm movement from consecutive, accurate GPS fixes as well as the GPS speed.
+        // This prevents a stationary GPS drift or a one-off speed spike from activating calibration.
+        val confirmedMoving = l.accuracy <= 30f &&
+            (speedKmh ?: 0f) > MOVING_KMH.toFloat() &&
+            elapsedMs != null && elapsedMs in 1L..MAX_ODOMETER_GPS_GAP_MS &&
+            segmentMeters != null && segmentMeters > 0.0 &&
+            segmentKmh != null && segmentKmh in MIN_ODOMETER_GPS_SPEED_KMH..MAX_ODOMETER_GPS_SPEED_KMH
+
+        // Do not apply the offset while stopped or until actual movement is confirmed.
+        val correctedSpeed = if (confirmedMoving) {
+            ((speedKmh ?: 0f) + correction).coerceAtLeast(0f)
+        } else {
+            0f
+        }
         bus.publish(Signal.SPEED, correctedSpeed, Source.GPS)
-        if ((speedKmh ?: 0f) > 3f) heading(l)?.let { bearing = it }
-        // Solo puntos buenos y en movimiento: parado, el GPS "camina" solo unos metros.
-        if (l.accuracy <= 30f && (speedKmh ?: 0f) > 3f) {
-            val previous = last
-            val segmentMeters = previous?.distanceTo(l)?.toDouble()
-            val elapsedMs = previous?.let { l.time - it.time }
-            // Odometer segments must be consecutive, recent and physically plausible. A long GPS
-            // outage, duplicate fix or position jump is skipped rather than added to total mileage.
-            if (segmentMeters != null && segmentMeters.isFinite() && segmentMeters > 0.0 &&
-                elapsedMs != null && elapsedMs in 1L..MAX_ODOMETER_GPS_GAP_MS
-            ) {
-                val segmentKmh = segmentMeters / elapsedMs * 3_600.0
-                if (segmentKmh in MIN_ODOMETER_GPS_SPEED_KMH..MAX_ODOMETER_GPS_SPEED_KMH) {
-                    val correctedSegmentMeters = segmentMeters * ((segmentKmh + correction).coerceAtLeast(0.0) / segmentKmh)
-                    runCatching { onAcceptedGpsDistance?.invoke(correctedSegmentMeters / 1_000.0) }
-                }
-            }
+
+        if (confirmedMoving) heading(l)?.let { bearing = it }
+
+        if (confirmedMoving) {
+            val correctedSegmentMeters = segmentMeters!! *
+                ((segmentKmh!! + correction).coerceAtLeast(0.0) / segmentKmh)
+            runCatching { onAcceptedGpsDistance?.invoke(correctedSegmentMeters / 1_000.0) }
+
             // El de antes ya había terminado (horas sin avanzar): este punto empieza otro y aquel se guarda.
             if (leg.over(now)) close(leg)
-            leg = leg.moved(now, segmentMeters ?: 0.0)
-            last = l
+            leg = leg.moved(now, segmentMeters!!)
             // El que va en curso se anota cada minuto: si la pantalla se apaga con el auto, no se pierde.
             if (now - keptAt >= TRIP_KEEP_MS) {
                 keptAt = now
                 leg.finished(now, System.currentTimeMillis())?.let { history()?.keepOpen(it) }
             }
         }
+
+        // Keep the latest accurate fix as the next segment's baseline, including while stationary.
+        // This avoids counting a long stop as one large distance jump when the vehicle starts again.
+        if (l.accuracy <= 30f) last = l
     }
 }
 
@@ -352,14 +387,19 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
  */
 val LocalHomeCovered = compositionLocalOf { false }
 
-/** Escucha el GPS mientras la pieza se ve (sin nada encima) y la app está al frente. */
+/**
+ * Starts persistent trip tracking when the trip widget is first shown. The foreground service owns
+ * the repository lease and deliberately outlives this composable and the Activity.
+ */
 @Composable
 fun KeepTripRunning(trip: TripRepository) {
-    // Tapado (el auto en grande, Llantas o estacionado encima), el GPS descansa.
     if (LocalHomeCovered.current) return
+    val context = LocalContext.current
     LifecycleStartEffect(trip) {
-        trip.acquire()
-        onStopOrDispose { trip.release() }
+        runCatching {
+            ContextCompat.startForegroundService(context, Intent(context, TripTrackingService::class.java))
+        }
+        onStopOrDispose { /* Keep tracking while another app is foreground. */ }
     }
 }
 

@@ -649,7 +649,10 @@ private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
         }
     }
 
-    SettingsCard("Jadwal perawatan", "Pengingat dihitung dari kilometer dan/atau waktu. Interval awal adalah saran dan perlu disesuaikan dengan buku manual kendaraan.") {
+    ReminderSettings(d.reminders)
+    OdometerServiceSettings(d.odometer)
+
+    SettingsCard("Jadwal perawatan OBD", "Data sensor OBD dan jadwal servis kendaraan. Interval awal adalah saran; sesuaikan dengan buku manual.") {
         if (!reading.initialized) {
             Label("Atur odometer awal terlebih dahulu di Pengaturan kendaraan. Jadwal tetap dapat disiapkan sekarang.", Typography.small, c.warning)
         }
@@ -658,7 +661,10 @@ private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
             var months by remember(item.id, item.intervalMonths) { mutableStateOf(item.intervalMonths?.toString().orEmpty()) }
             var lastKm by remember(item.id, item.lastServiceKm) { mutableStateOf(item.lastServiceKm?.toLong()?.toString().orEmpty()) }
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Label(item.title, Typography.subtitle)
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    com.irvingguerra.litedash.core.ui.Icon(if (item.title.contains("oli", ignoreCase = true)) com.irvingguerra.litedash.core.ui.Icons.oil else com.irvingguerra.litedash.core.ui.Icons.engine, c.accent, 22.dp)
+                    Label(item.title, Typography.subtitle)
+                }
                 Label(
                     "Interval: ${item.intervalKm?.toLong()?.let { "$it km" } ?: "—"} · ${item.intervalMonths?.let { "$it bulan" } ?: "tanpa batas waktu"}",
                     Typography.small, c.textMuted,
@@ -671,11 +677,16 @@ private fun ServiceWorkshop(d: Dependencies, connected: Boolean) {
                 item.nextDueKm?.let { dueKm ->
                     if (reading.initialized) {
                         val remaining = (dueKm - reading.totalKm).toLong()
+                        if (remaining in 1..500) {
+                            Label("PERINGATAN · Servis mendekati jatuh tempo (sisa $remaining km)", Typography.small, c.warning)
+                        } else if (remaining <= 0) {
+                            Label("PERINGATAN · Jadwal servis sudah terlewati ${kotlin.math.abs(remaining)} km", Typography.small, c.danger)
+                        }
                         Label(
                             if (remaining > 0) "Servis berikutnya pada ${dueKm.toLong()} km · kurang $remaining km"
                             else "Lewat ${kotlin.math.abs(remaining)} km dari jadwal servis",
                             Typography.small,
-                            if (remaining <= 0) c.danger else c.good,
+                            if (remaining <= 0) c.danger else if (remaining <= 500) c.warning else c.good,
                         )
                     }
                 }

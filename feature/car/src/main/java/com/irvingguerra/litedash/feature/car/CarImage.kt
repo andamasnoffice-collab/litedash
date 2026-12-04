@@ -236,6 +236,24 @@ suspend fun CarRepository.snapshot(p: CarPackage?, paint: CarPaint, widthPx: Int
 }
 
 /**
+ * Captura la vista superior real del paquete para usarla como marcador de ubicación.
+ * No guarda la imagen grande en la caché del giro y no incluye el piso: el mapa dibuja
+ * su propia sombra compacta debajo del vehículo.
+ */
+suspend fun CarRepository.snapshotTopView(p: CarPackage, paint: CarPaint, widthPx: Int): Bitmap? {
+    if (!p.topView || widthPx <= 0) return null
+    val c = layers(p, CarViews.TOP_VIEW, paint, widthPx, keep = false) ?: return null
+    val heightPx = (widthPx * c.car.height.toFloat() / c.car.width).roundToInt().coerceAtLeast(1)
+    val image = ImageBitmap(widthPx, heightPx)
+    return withContext(Dispatchers.Default) {
+        image.drawOffscreen {
+            drawLayer(c.car, Rect(Offset.Zero, Size(widthPx.toFloat(), heightPx.toFloat())))
+        }
+        image.asAndroidBitmap().trimmed()
+    }
+}
+
+/**
  * Lista para mostrarse sobre cualquier fondo: la sombra y el reflejo traen un velo casi invisible que llena su caja
  * y corta de golpe en la orilla (en fondo claro se ve como un rectángulo), así que se le resta [HAZE_ALPHA] a la
  * transparencia; y sin el aire de las orillas (la caja del piso es mucho más grande que lo que se ve), con un margen

@@ -4,6 +4,9 @@ name: CI
 # ya se compila, se revisa con lint y se prueba en la Mac antes de subirlo).
 on:
   pull_request:
+  push:
+    branches:
+      - test/integrated-youtube-widget
   workflow_dispatch:
 
 concurrency:

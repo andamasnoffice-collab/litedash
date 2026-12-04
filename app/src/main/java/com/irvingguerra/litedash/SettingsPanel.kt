@@ -58,7 +58,7 @@ enum class SettingsSection(val title: Int) {
  * la que ya está abierta sí (al prender Llantas se entra a elegir su fuente).
  */
 private fun SettingsSection.shown(d: Dependencies, current: SettingsSection) = this == current || when (this) {
-    SettingsSection.WORKSHOP -> d.obdModule
+    SettingsSection.WORKSHOP -> true
     SettingsSection.TIRES -> d.hasTpmsSource
     else -> true
 }
@@ -140,7 +140,7 @@ fun SettingsPanel(
                             SettingsCard(stringResource(R.string.wheel_assigned)) { WheelAssigned(d.prefs) }
                         }
                         // Con el OBD apagado el escáner ni se crea.
-                        SettingsSection.WORKSHOP -> if (d.obdModule) Workshop(d, onTires)
+                        SettingsSection.WORKSHOP -> Workshop(d, onTires)
                         SettingsSection.TIRES -> TiresSettings(d)
                         SettingsSection.MODULES -> Modules(d, revision, open = { section = it })
                         SettingsSection.PHONE -> PhoneSettings(d)

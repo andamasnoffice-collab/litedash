@@ -896,4 +896,8 @@
     <string name="bar_size_large">Large</string>
     <string name="tile_service">Service</string>
     <string name="tile_service_help">Shows upcoming maintenance and remaining kilometres</string>
+    <string name="trip_tracking_channel">Trip tracking</string>
+    <string name="trip_tracking_notification">LiteDash trip tracking active</string>
+    <string name="trip_tracking_background">Mileage and trip data continue while other apps are open.</string>
+    <string name="trip_tracking_stop">Stop tracking</string>
 </resources>

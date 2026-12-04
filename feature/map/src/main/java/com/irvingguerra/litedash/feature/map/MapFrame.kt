@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -113,6 +114,8 @@ internal class MapFrame : ScreenPoint {
      */
     private val routeAhead = Segments()
     private val routeBehind = Segments()
+    /** Jejak GPS harian: dua bekas ban abu-abu, terpisah dari garis rute navigasi. */
+    private val tireTracks = Segments()
     private val ribbonLine = android.graphics.Path()
     private val ribbon = android.graphics.Path()
     private var ribbonX = Float.NaN
@@ -193,6 +196,28 @@ internal class MapFrame : ScreenPoint {
         }
         traceRun(world, n, (i + 1).coerceIn(1, count - 1), count - 1, fromX, fromY, routeAhead)
         outlineRibbon()
+    }
+
+    /** Proyecta el recorrido diario sin convertirlo en ruta de navegación. */
+    private fun traceTrail(world: DoubleArray?, n: Double) {
+        tireTracks.clear()
+        if (world == null || world.size < 4) return
+        var lastX = planeX(world, n, 0)
+        var lastY = planeY(world, n, 0)
+        for (i in 1 until world.size / 2) {
+            val x = planeX(world, n, i)
+            val y = planeY(world, n, i)
+            if (abs(x - lastX) + abs(y - lastY) >= 2 * unit) {
+                val clipped = routeSeg
+                if (clipToView(lastX, lastY, x, y, clipped)) {
+                    projection.toScreen(clipped[0], clipped[1], routeAt)
+                    val ax = routeAt[0]; val ay = routeAt[1]
+                    projection.toScreen(clipped[2], clipped[3], routeAt)
+                    tireTracks.add(ax, ay, routeAt[0], routeAt[1])
+                }
+            }
+            lastX = x; lastY = y
+        }
     }
 
     /** Une los tramos de lo que falta en un trazo: los que siguen al anterior van de corrido. */
@@ -353,6 +378,7 @@ internal class MapFrame : ScreenPoint {
         routeDone: Float = 0f,
         routePlaneWidth: Float = 0f,
         routeArrows: Boolean = false,
+        trailWorld: DoubleArray? = null,
     ) {
         if (density != arrowFor) {
             arrowFor = density
@@ -385,6 +411,7 @@ internal class MapFrame : ScreenPoint {
         routeWide = routePlaneWidth
         river = if (names != null && zoom >= names.maxZoom) (ts / labelTs).coerceIn(1f, 2f) else 1f
         traceRoute(routeWorld, n, routeDone)
+        traceTrail(trailWorld, n)
         // Las flechitas solo donde la pantalla da para ellas; si no, la ruta va sola en sus tres capas.
         if (routeWide <= 0f && routeArrows) joinFlow() else flowLine.rewind()
         squash = 1f - 0.3f * tilt
@@ -465,6 +492,7 @@ internal class MapFrame : ScreenPoint {
         }
         // En los mapas planos, la ruta «río» debajo de los nombres: resplandor, orilla clara, la línea y, encima, las
         // flechitas que avanzan hacia donde vas. Lo recorrido, en gris.
+        if (tireTracks.size > 0) drawIntoCanvas { drawTireTracks(it.nativeCanvas, tireTracks) }
         if (routeWide <= 0f && routeAhead.size + routeBehind.size > 0) drawIntoCanvas {
             val canvas = it.nativeCanvas
             val line = if (dark) RIVER_NIGHT else RIVER_DAY
@@ -499,6 +527,43 @@ internal class MapFrame : ScreenPoint {
         canvas.drawLines(segments.points, 0, segments.size, routePaint)
     }
 
+    /** Dos líneas cortas y discretas: la huella izquierda y derecha del neumático. */
+    private fun drawTireTracks(canvas: android.graphics.Canvas, segments: Segments) {
+        val p = segments.points
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeWidth = 2.2f * unit
+            color = 0x99545B63.toInt()
+        }
+        val gap = 2.8f * unit
+        val offset = FloatArray(segments.size)
+        var i = 0
+        while (i < segments.size) {
+            val dx = p[i + 2] - p[i]
+            val dy = p[i + 3] - p[i + 1]
+            val length = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001f)
+            val ox = -dy / length * gap
+            val oy = dx / length * gap
+            offset[i] = p[i] + ox; offset[i + 1] = p[i + 1] + oy
+            offset[i + 2] = p[i + 2] + ox; offset[i + 3] = p[i + 3] + oy
+            i += 4
+        }
+        canvas.drawLines(offset, 0, offset.size, paint)
+        i = 0
+        while (i < segments.size) {
+            val dx = p[i + 2] - p[i]
+            val dy = p[i + 3] - p[i + 1]
+            val length = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001f)
+            val ox = dy / length * gap
+            val oy = -dx / length * gap
+            offset[i] = p[i] + ox; offset[i + 1] = p[i + 1] + oy
+            offset[i + 2] = p[i + 2] + ox; offset[i + 3] = p[i + 3] + oy
+            i += 4
+        }
+        canvas.drawLines(offset, 0, offset.size, paint)
+    }
+
     /** El punto ([x], [y]) de la vista en el mapa (latitud, longitud); null si cae en el cielo o aún no hay cuadro. */
     fun toLatLon(x: Float, y: Float): Pair<Double, Double>? {
         if (zoom < 0 || ts <= 0f || !projection.toPlane(x, y, dragFrom)) return null
@@ -528,9 +593,42 @@ internal class MapFrame : ScreenPoint {
                 val side = if (focus == null) minOf(size.width, size.height) else minOf(size.width * focus.width, size.height * focus.height)
                 val w = markerWidthDp(side / unit) * unit
                 val h = w * marker.height / marker.width
-                // Su sombra en la calle (la foto va sin piso), y el auto encima.
-                drawOval(Color.Black.copy(alpha = 0.35f), Offset(-w * 0.55f, h * 0.22f), Size(w * 1.1f, h * 0.36f))
-                drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h * 0.6f).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                // Proyecta el vehículo completo sobre el plano del mapa. La sombra ya forma parte del bitmap
+                // del coche, por lo que también queda proyectada y no aparece como una elipse flotante en pantalla.
+                val planeToScreen = AndroidMatrix()
+                planeToScreen.setValues(projection.values)
+                val screenToPlane = AndroidMatrix()
+                val center = floatArrayOf(you[0], you[1])
+                if (planeToScreen.invert(screenToPlane)) {
+                    screenToPlane.mapPoints(center)
+                    // El punto GPS es el centro de la huella del vehículo. Antes se usaba -0.6h..+0.4h,
+                    // desplazando el coche 10% de su largo respecto de la coordenada GPS.
+                    val halfWidth = w * 0.5f
+                    val halfLength = h * 0.5f
+                    val left = center[0] - halfWidth
+                    val right = center[0] + halfWidth
+                    val top = center[1] - halfLength
+                    val bottom = center[1] + halfLength
+                    val destination = floatArrayOf(left, top, right, top, left, bottom, right, bottom)
+                    planeToScreen.mapPoints(destination)
+                    // drawArrow ya trasladó el canvas al centro GPS: coordenadas locales, sin doble desplazamiento.
+                    for (i in destination.indices step 2) {
+                        destination[i] -= you[0]
+                        destination[i + 1] -= you[1]
+                    }
+                    val source = floatArrayOf(0f, 0f, marker.width.toFloat(), 0f, 0f, marker.height.toFloat(), marker.width.toFloat(), marker.height.toFloat())
+                    val imageMatrix = AndroidMatrix()
+                    if (imageMatrix.setPolyToPoly(source, 0, destination, 0, 4)) {
+                        drawIntoCanvas { canvas ->
+                            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+                            canvas.nativeCanvas.drawBitmap(marker.asAndroidBitmap(), imageMatrix, paint)
+                        }
+                    } else {
+                        drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h / 2).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                    }
+                } else {
+                    drawImage(marker, IntOffset.Zero, IntSize(marker.width, marker.height), IntOffset((-w / 2).toInt(), (-h / 2).toInt()), IntSize(w.toInt(), h.toInt()), filterQuality = FilterQuality.High)
+                }
                 return@translate
             }
             scale(1f, squash, Offset.Zero) {
@@ -544,15 +642,16 @@ internal class MapFrame : ScreenPoint {
 }
 
 /**
- * Ancho del marcador del auto (dp): 4.5 % del lado corto, entre 24 y 48 dp y nunca más del 10 % del hueco.
+ * Ancho del marcador del auto (dp): reducido para no tapar calles ni rutas en pantallas de auto.
+ * Se aumenta ligeramente para que el auto se distinga mejor en la pantalla del head unit; nunca supera el 9 % del hueco.
  */
 fun markerWidthDp(shortSideDp: Float): Float =
     (shortSideDp * MARKER_SHARE).coerceIn(MARKER_MIN_DP, MARKER_MAX_DP).coerceAtMost(shortSideDp * MARKER_MAX_SHARE)
 
-private const val MARKER_SHARE = 0.045f
-private const val MARKER_MAX_SHARE = 0.10f
-private const val MARKER_MIN_DP = 24f
-private const val MARKER_MAX_DP = 48f
+private const val MARKER_SHARE = 0.05f
+private const val MARKER_MAX_SHARE = 0.09f
+private const val MARKER_MIN_DP = 18f
+private const val MARKER_MAX_DP = 46f
 
 /** Puntos seguidos fuera del alcance para dejar de revisar (la ruta ya se fue lejos). */
 private const val ROUTE_OUT_POINTS = 1500

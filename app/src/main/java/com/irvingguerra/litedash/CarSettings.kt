@@ -96,7 +96,7 @@ internal fun CarSettings(d: Dependencies) {
             unreachable = true
         }
     }
-    val tab = tabs(listOf(R.string.tab_my_car, R.string.tab_models, R.string.reminders), CAR_TABS)
+    val tab = tabs(listOf(R.string.tab_my_car, R.string.tab_models), CAR_TABS)
     val entry = pkg?.let { p -> catalog?.firstOrNull { it.id == p.id } }
 
     if (tab == 0) SettingsCard {
@@ -141,11 +141,7 @@ internal fun CarSettings(d: Dependencies) {
             SettingsCard { Label(stringResource(R.string.car_coming_soon), Typography.small, c.textMuted) }
         }
     }
-    if (tab == 2) SettingsCard(stringResource(R.string.reminders), stringResource(R.string.reminders_help)) {
-        ReminderSettings(d.reminders)
-    }
-    if (tab == 2) OdometerServiceSettings(d.odometer)
-    if (tab == 2) GpsSpeedCorrectionSettings(d.prefs)
+    if (tab == 0) GpsSpeedCorrectionSettings(d.prefs)
 }
 
 /**
@@ -428,7 +424,7 @@ private fun GpsSpeedCorrectionSettings(prefs: Preferences) {
 }
 
 @Composable
-private fun OdometerServiceSettings(repo: OdometerRepository) {
+internal fun OdometerServiceSettings(repo: OdometerRepository) {
     val c = LocalColors.current
     val reading = repo.reading
     var absoluteKm by remember { mutableStateOf(if (reading.initialized) reading.totalKm.toLong().toString() else "") }
