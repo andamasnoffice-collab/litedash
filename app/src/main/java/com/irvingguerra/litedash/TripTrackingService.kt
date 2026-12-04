@@ -14,10 +14,9 @@ import androidx.core.app.NotificationCompat
 /**
  * Owns background vehicle processing while a trip is being tracked.
  *
- * The service keeps the shared GPS/trip/odometer pipeline alive, asks a configured OBD adapter
- * to maintain its connection, and initializes TPMS so its own persisted alert policy can run.
- * TPMS is deliberately not forced into continuous BLE scanning: its repository decides whether
- * background alerts are enabled and applies its configured source/power policy.
+ * The service keeps the shared GPS/trip/odometer pipeline alive, maintains a configured OBD
+ * adapter only when its module is enabled, and initializes TPMS only when a source is configured.
+ * TPMS retains its own persisted background-alert and power policy.
  */
 class TripTrackingService : Service() {
     private var tripAcquired = false
@@ -39,16 +38,16 @@ class TripTrackingService : Service() {
             dependencies.trip.acquire()
             tripAcquired = true
 
-            // Do not wake an OBD adapter the user explicitly disabled or never configured.
-            if (dependencies.obdSaved() && dependencies.prefs.obdModule != false) {
-                dependencies.obdLazy.value.keep()
+            // Use Dependencies' public policy instead of reaching into its private lazy fields.
+            if (dependencies.obdAuto) {
+                dependencies.obd.keep()
                 obdKept = true
             }
 
-            // Instantiation starts TPMS' repository policy observer. It collects only when its
-            // configured source and background-alert setting require it; no artificial UI hold.
-            if (dependencies.tpmsSaved()) {
-                dependencies.tpmsLazy.value
+            // Accessing the public TPMS property initializes its repository policy observer.
+            // It does not force continuous BLE scanning when background alerts are disabled.
+            if (dependencies.hasTpmsSource) {
+                dependencies.tpms
             }
         }
     }
@@ -64,7 +63,7 @@ class TripTrackingService : Service() {
     override fun onDestroy() {
         runCatching {
             val dependencies = (application as LiteDashApp).dependencies
-            if (obdKept) dependencies.obdLazy.value.disconnect()
+            if (obdKept) dependencies.obdIfCreated()?.disconnect()
             if (tripAcquired) dependencies.trip.release()
         }
         obdKept = false
