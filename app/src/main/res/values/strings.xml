@@ -933,4 +933,8 @@
     <string name="bar_size_large">Grande</string>
     <string name="tile_service">Servicio</string>
     <string name="tile_service_help">Muestra el próximo mantenimiento y los kilómetros restantes</string>
+    <string name="trip_tracking_channel">Pelacakan perjalanan</string>
+    <string name="trip_tracking_notification">LiteDash sedang merekam perjalanan</string>
+    <string name="trip_tracking_background">Kilometer dan data perjalanan tetap direkam saat aplikasi lain dibuka.</string>
+    <string name="trip_tracking_stop">Hentikan pelacakan</string>
 </resources>
