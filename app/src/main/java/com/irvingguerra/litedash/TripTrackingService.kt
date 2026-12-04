@@ -12,26 +12,44 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 
 /**
- * Keeps the shared trip repository and its GPS/odometer algorithms alive when the dashboard
- * Activity is backgrounded. Started while the Activity is visible, as required by Android's
- * foreground-location-service rules.
+ * Owns background vehicle processing while a trip is being tracked.
+ *
+ * The service keeps the shared GPS/trip/odometer pipeline alive, asks a configured OBD adapter
+ * to maintain its connection, and initializes TPMS so its own persisted alert policy can run.
+ * TPMS is deliberately not forced into continuous BLE scanning: its repository decides whether
+ * background alerts are enabled and applies its configured source/power policy.
  */
 class TripTrackingService : Service() {
-    private var acquired = false
+    private var tripAcquired = false
+    private var obdKept = false
 
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        // A foreground notification must be posted immediately after a foreground service starts.
         val notification = notification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+
         runCatching {
-            (application as LiteDashApp).dependencies.trip.acquire()
-            acquired = true
+            val dependencies = (application as LiteDashApp).dependencies
+
+            dependencies.trip.acquire()
+            tripAcquired = true
+
+            // Do not wake an OBD adapter the user explicitly disabled or never configured.
+            if (dependencies.obdSaved() && dependencies.prefs.obdModule != false) {
+                dependencies.obdLazy.value.keep()
+                obdKept = true
+            }
+
+            // Instantiation starts TPMS' repository policy observer. It collects only when its
+            // configured source and background-alert setting require it; no artificial UI hold.
+            if (dependencies.tpmsSaved()) {
+                dependencies.tpmsLazy.value
+            }
         }
     }
 
@@ -44,10 +62,13 @@ class TripTrackingService : Service() {
     }
 
     override fun onDestroy() {
-        if (acquired) {
-            runCatching { (application as LiteDashApp).dependencies.trip.release() }
-            acquired = false
+        runCatching {
+            val dependencies = (application as LiteDashApp).dependencies
+            if (obdKept) dependencies.obdLazy.value.disconnect()
+            if (tripAcquired) dependencies.trip.release()
         }
+        obdKept = false
+        tripAcquired = false
         super.onDestroy()
     }
 
