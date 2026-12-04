@@ -3,6 +3,7 @@ package com.irvingguerra.litedash
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
@@ -36,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.location.LocationListenerCompat
+import androidx.core.content.ContextCompat
 import kotlin.concurrent.thread
 import java.text.NumberFormat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -371,14 +373,19 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
  */
 val LocalHomeCovered = compositionLocalOf { false }
 
-/** Escucha el GPS mientras la pieza se ve (sin nada encima) y la app está al frente. */
+/**
+ * Starts persistent trip tracking when the trip widget is first shown. The foreground service owns
+ * the repository lease and deliberately outlives this composable and the Activity.
+ */
 @Composable
 fun KeepTripRunning(trip: TripRepository) {
-    // Tapado (el auto en grande, Llantas o estacionado encima), el GPS descansa.
     if (LocalHomeCovered.current) return
+    val context = LocalContext.current
     LifecycleStartEffect(trip) {
-        trip.acquire()
-        onStopOrDispose { trip.release() }
+        runCatching {
+            ContextCompat.startForegroundService(context, Intent(context, TripTrackingService::class.java))
+        }
+        onStopOrDispose { /* Keep tracking while another app is foreground. */ }
     }
 }
 
