@@ -378,12 +378,6 @@ class TripRepository(private val context: Context, private val bus: VehicleBus) 
         // Keep the latest accurate fix as the next segment's baseline, including while stationary.
         // This avoids counting a long stop as one large distance jump when the vehicle starts again.
         if (l.accuracy <= 30f) last = l
-            // El que va en curso se anota cada minuto: si la pantalla se apaga con el auto, no se pierde.
-            if (now - keptAt >= TRIP_KEEP_MS) {
-                keptAt = now
-                leg.finished(now, System.currentTimeMillis())?.let { history()?.keepOpen(it) }
-            }
-        }
     }
 }
 
