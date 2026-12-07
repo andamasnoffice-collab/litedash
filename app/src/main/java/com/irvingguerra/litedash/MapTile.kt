@@ -999,7 +999,7 @@ private fun MapLookOptions(look: MapLook, set: (MapLook) -> Unit) {
     Label("Kemiringan kamera", Typography.label, c.textMuted)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         IconButton(Icons.minus, { set(look.copy(cameraAngle = (look.cameraAngle - 5).coerceAtLeast(0), tilt = MapTilt.entries.firstOrNull { it.degrees == (look.cameraAngle - 5).coerceAtLeast(0) } ?: MapTilt.FLAT)) }, size = 40.dp)
-        Label("${look.cameraAngle}°", Typography.title, c.text)
+        Label("${look.cameraAngle}°", Typography.body, c.text)
         IconButton(Icons.plus, { set(look.copy(cameraAngle = (look.cameraAngle + 5).coerceAtMost(60), tilt = MapTilt.entries.firstOrNull { it.degrees == (look.cameraAngle + 5).coerceAtMost(60) } ?: MapTilt.FLAT)) }, size = 40.dp)
     }
     Label("Atur sudut kamera dari 0° (tampak atas) sampai 60°. Perubahan berlaku pada peta dan tersimpan otomatis.", Typography.small, c.textMuted)
