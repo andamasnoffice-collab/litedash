@@ -648,10 +648,10 @@ internal class MapFrame : ScreenPoint {
 fun markerWidthDp(shortSideDp: Float): Float =
     (shortSideDp * MARKER_SHARE).coerceIn(MARKER_MIN_DP, MARKER_MAX_DP).coerceAtMost(shortSideDp * MARKER_MAX_SHARE)
 
-private const val MARKER_SHARE = 0.05f
-private const val MARKER_MAX_SHARE = 0.09f
-private const val MARKER_MIN_DP = 18f
-private const val MARKER_MAX_DP = 46f
+private const val MARKER_SHARE = 0.09f
+private const val MARKER_MAX_SHARE = 0.14f
+private const val MARKER_MIN_DP = 28f
+private const val MARKER_MAX_DP = 72f
 
 /** Puntos seguidos fuera del alcance para dejar de revisar (la ruta ya se fue lejos). */
 private const val ROUTE_OUT_POINTS = 1500
