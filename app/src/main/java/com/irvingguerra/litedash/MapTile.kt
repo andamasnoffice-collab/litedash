@@ -721,32 +721,18 @@ private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
  */
 @Composable
 private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap {
-    // El marcador usa el mismo modelo elegido en Ajustes → Tu auto.
-    // Primero intenta la vista superior del paquete; si no existe, usa un cuadro
-    // del giro del mismo auto. El dibujo compacto queda como respaldo.
-    val installed = d.cars.installed
+    // Gunakan sudut belakang tiga-perempat dari paket putaran kendaraan, bukan tampak atas 2D.
+    // Peta tetap berputar mengikuti arah perjalanan sehingga bagian depan mobil menghadap ke jalan.
     val pkg = d.cars.pkg(d.prefs.carModel)
     val paint = d.prefs.carPaint
-    LaunchedEffect(pkg?.id) { d.cars.fetchTopView(pkg) }
     val marker by produceState(
         initialValue = remember { createLocationCarMarker().asImageBitmap() },
         key1 = pkg?.id,
-        key2 = pkg?.topView,
-        key3 = paint,
+        key2 = paint,
     ) {
         val bitmap = pkg?.let { car ->
             withContext(Dispatchers.Default) {
-                if (car.topView) {
-                    // Some catalog top-view renders arrive with the vehicle axis sideways.
-                    // Normalize the front to the top of the bitmap; MapFrame keeps the marker
-                    // upright while the map rotates underneath it.
-                    d.cars.snapshotTopView(car, paint, LOCATION_MARKER_PX)?.let { image ->
-                        val rotation = Matrix().apply { postRotate(-90f) }
-                        Bitmap.createBitmap(image, 0, 0, image.width, image.height, rotation, true)
-                    }
-                } else {
-                    d.cars.snapshot(car, paint, LOCATION_MARKER_PX, turn = REAR_TURN, floor = false)
-                }
+                d.cars.snapshot(car, paint, LOCATION_MARKER_PX, turn = REAR_TURN, floor = false)
             }
         }
         value = bitmap?.asImageBitmap() ?: createLocationCarMarker().asImageBitmap()
