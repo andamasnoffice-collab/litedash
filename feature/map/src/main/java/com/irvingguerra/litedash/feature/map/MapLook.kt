@@ -33,6 +33,8 @@ data class MapLook(
     val orientation: MapOrientation = MapOrientation.NORTH,
     val zoom: MapZoom = MapZoom.AUTO,
     val tilt: MapTilt = MapTilt.FLAT,
+    /** Sudut kamera yang dapat diatur pengguna, 0–60 derajat. */
+    val cameraAngle: Int = tilt.degrees,
     val style: MapStyle = MapStyle.THEME,
     val palette: MapPalettes = MapPalettes.FACTORY,
     /** El color propio (RGB) de [MapPalettes.CUSTOM]; se guarda aunque se elija otra paleta. null = aún ninguno. */
@@ -50,7 +52,7 @@ data class MapLook(
     fun encode(): String = listOfNotNull(
         orientation.takeIf { it != MapOrientation.NORTH }?.let { "$ORIENTATION=${it.stored}" },
         zoom.takeIf { it != MapZoom.AUTO }?.let { "$ZOOM=${it.stored}" },
-        tilt.takeIf { it != MapTilt.FLAT }?.let { "$TILT=${it.stored}" },
+        cameraAngle.takeIf { it != 0 }?.let { "$TILT=$it" },
         style.takeIf { it != MapStyle.THEME }?.let { "$STYLE=${it.stored}" },
         palette.takeIf { it != MapPalettes.FACTORY }?.let { "$PALETTE=${it.stored}" },
         custom?.let { "$CUSTOM=" + (it and 0xFFFFFF).toString(16).padStart(6, '0') },
@@ -88,6 +90,8 @@ data class MapLook(
                 orientation = MapOrientation.entries.firstOrNull { it.stored == f[ORIENTATION] } ?: MapOrientation.NORTH,
                 zoom = MapZoom.entries.firstOrNull { it.stored == f[ZOOM] } ?: MapZoom.AUTO,
                 tilt = MapTilt.entries.firstOrNull { it.stored == f[TILT] } ?: MapTilt.FLAT,
+                cameraAngle = f[TILT]?.toIntOrNull()?.coerceIn(0, 60)
+                    ?: MapTilt.entries.firstOrNull { it.stored == f[TILT] }?.degrees ?: 0,
                 style = MapStyle.entries.firstOrNull { it.stored == f[STYLE] } ?: MapStyle.THEME,
                 palette = MapPalettes.entries.firstOrNull { it.stored == f[PALETTE] } ?: MapPalettes.FACTORY,
                 custom = f[CUSTOM]?.toIntOrNull(16)?.takeIf { it in 0..0xFFFFFF },
