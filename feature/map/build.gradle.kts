@@ -20,6 +20,7 @@ kotlin {
 
 dependencies {
     implementation(project(":core:ui"))
+    implementation(libs.sceneview)
     testImplementation(libs.junit)
     // org.json de verdad en las pruebas (en Android viene en el sistema).
     testImplementation(libs.json)
