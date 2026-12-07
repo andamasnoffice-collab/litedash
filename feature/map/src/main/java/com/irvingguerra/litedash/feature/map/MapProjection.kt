@@ -46,6 +46,7 @@ internal class MapProjection {
     private var turn = Float.NaN
     private var tilt = 0f
     private var density = 0f
+    private var maxTiltDegrees = TILT_DEGREES.toFloat()
 
     /**
      * Más allá de esto (px del plano, desde tu posición) no se dibuja. Inclinado, lo justo para que el mapa
@@ -62,12 +63,12 @@ internal class MapProjection {
     private var top = 0f
 
     /** Pone la vista y la cámara; false si nada cambió (la matriz ya es esa). */
-    fun set(width: Float, height: Float, atX: Float, atY: Float, turn: Float, tilt: Float, density: Float): Boolean {
+    fun set(width: Float, height: Float, atX: Float, atY: Float, turn: Float, tilt: Float, density: Float, maxTiltDegrees: Float = TILT_DEGREES.toFloat()): Boolean {
         if (width == this.width && height == this.height && atX == this.atX && atY == this.atY && turn == this.turn &&
-            tilt == this.tilt && density == this.density
+            tilt == this.tilt && density == this.density && maxTiltDegrees == this.maxTiltDegrees
         ) return false
         this.width = width; this.height = height; this.atX = atX; this.atY = atY
-        this.turn = turn; this.tilt = tilt; this.density = density
+        this.turn = turn; this.tilt = tilt; this.density = density; this.maxTiltDegrees = maxTiltDegrees.coerceIn(0f, 75f)
         val r = Math.toRadians(turn.toDouble())
         val rc = cos(r).toFloat()
         val rs = sin(r).toFloat()
@@ -75,7 +76,7 @@ internal class MapProjection {
         val side = maxOf(width, height)
         fill(rotate, rc, -rs, atX - rc * atX + rs * atY, rs, rc, atY - rs * atX - rc * atY, 0f, 0f, 1f)
         if (tilt > 0f) {
-            val t = Math.toRadians(TILT_DEGREES * tilt.coerceAtMost(1f))
+            val t = Math.toRadians(this.maxTiltDegrees * tilt.coerceAtMost(1f))
             val c = cos(t).toFloat()
             val s = sin(t).toFloat()
             val camera = maxOf(CAMERA_PX * density, CAMERA_PER_HEIGHT * height)
