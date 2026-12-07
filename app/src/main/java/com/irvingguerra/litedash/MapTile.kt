@@ -996,14 +996,13 @@ private fun MapLookOptions(look: MapLook, set: (MapLook) -> Unit) {
         look.zoom, { set(look.copy(zoom = it)) },
     )
     Label(stringResource(R.string.map_zoom_help), Typography.small, c.textMuted)
-    Label("Kemiringan peta", Typography.label, c.textMuted)
-    Segmented(
-        listOf(
-            MapTilt.FLAT to "2D", MapTilt.GENTLE to "25°", MapTilt.MEDIUM to "35°", MapTilt.STEEP to "50°",
-        ),
-        look.tilt, { set(look.copy(tilt = it)) },
-    )
-    Label("Atur sudut pandang peta. Mode 2D menampilkan peta dari atas.", Typography.small, c.textMuted)
+    Label("Kemiringan kamera", Typography.label, c.textMuted)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        IconButton(Icons.minus, { set(look.copy(cameraAngle = (look.cameraAngle - 5).coerceAtLeast(0), tilt = MapTilt.entries.firstOrNull { it.degrees == (look.cameraAngle - 5).coerceAtLeast(0) } ?: MapTilt.FLAT)) }, size = 40.dp)
+        Label("${look.cameraAngle}°", Typography.title, c.text)
+        IconButton(Icons.plus, { set(look.copy(cameraAngle = (look.cameraAngle + 5).coerceAtMost(60), tilt = MapTilt.entries.firstOrNull { it.degrees == (look.cameraAngle + 5).coerceAtMost(60) } ?: MapTilt.FLAT)) }, size = 40.dp)
+    }
+    Label("Atur sudut kamera dari 0° (tampak atas) sampai 60°. Perubahan berlaku pada peta dan tersimpan otomatis.", Typography.small, c.textMuted)
     Label(stringResource(R.string.map_style), Typography.label, c.textMuted)
     Segmented(
         listOf(MapStyle.THEME to stringResource(R.string.map_style_theme), MapStyle.LIGHT to stringResource(R.string.map_style_light), MapStyle.DARK to stringResource(R.string.map_style_dark)),
