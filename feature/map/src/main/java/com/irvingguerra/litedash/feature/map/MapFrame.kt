@@ -379,6 +379,7 @@ internal class MapFrame : ScreenPoint {
         routePlaneWidth: Float = 0f,
         routeArrows: Boolean = false,
         trailWorld: DoubleArray? = null,
+        tiltDegrees: Float = 42f,
     ) {
         if (density != arrowFor) {
             arrowFor = density
@@ -394,7 +395,7 @@ internal class MapFrame : ScreenPoint {
             arrowStroke = Stroke(2 * density)
             ringStroke = Stroke(2 * density)
         }
-        val turned = projection.set(width, height, atX, atY, turn, tilt, density)
+        val turned = projection.set(width, height, atX, atY, turn, tilt, density, tiltDegrees)
         if (turned) matrix.setValues(projection.values)
         val moved = turned || fx != this.fx || fy != this.fy || zoom != this.zoom || ts != this.ts
         if (moved) {
