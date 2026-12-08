@@ -1,0 +1,62 @@
+name: Build APK (3D car map)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/3d-car-map-grounding
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/3d-car-map-grounding
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build GitHub APK
+        run: ./gradlew clean assembleGithubRelease --no-daemon --console=plain
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          apk="app/build/outputs/apk/github/release/app-github-release.apk"
+          test -s "$apk"
+          size=$(stat -c%s "$apk")
+          echo "APK size: $((size / 1024)) KB"
+          sha256sum "$apk" | tee app/build/outputs/apk/github/release/SHA256SUMS.txt
+          if [ "$size" -gt $((20 * 1024 * 1024)) ]; then
+            echo "::error::APK exceeds the 20 MB project budget"
+            exit 1
+          fi
+          if command -v apksigner >/dev/null 2>&1; then
+            apksigner verify --verbose "$apk"
+          fi
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: litedash-3d-car-map-grounding-apk
+          path: |
+            app/build/outputs/apk/github/release/app-github-release.apk
+            app/build/outputs/apk/github/release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
