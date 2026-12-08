@@ -80,6 +80,7 @@ import com.irvingguerra.litedash.feature.map.MapCamera
 import com.irvingguerra.litedash.feature.map.MapCanvas
 import com.irvingguerra.litedash.feature.map.MapLook
 import com.irvingguerra.litedash.feature.map.MapOrientation
+import com.irvingguerra.litedash.feature.map.MapTilt
 import com.irvingguerra.litedash.feature.map.MapPacks
 import com.irvingguerra.litedash.feature.map.MapZoom
 import com.irvingguerra.litedash.feature.map.PackError
@@ -327,8 +328,14 @@ private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, 
     val c = LocalColors.current
     val context = LocalContext.current
     val packs = remember(context) { MapPacks.get(context) }
+    // Force STEEP tilt / 42° camera for true 3D car-on-road feel.
     val look = remember(d.prefs.mapLook) {
-        MapLook.parse(d.prefs.mapLook.orEmpty()).copy(zoom = MapZoom.AUTO, orientation = MapOrientation.HEADING)
+        MapLook.parse(d.prefs.mapLook.orEmpty()).copy(
+            zoom = MapZoom.AUTO,
+            orientation = MapOrientation.HEADING,
+            tilt = MapTilt.STEEP,
+            cameraAngle = 42,
+        )
     }
     val camera = rememberMapCamera()
     val marker = rememberRearMarker(d, d.cars.pkg(d.prefs.carModel))
@@ -374,13 +381,16 @@ private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, 
             )
             // Anchor GLB at the same GPS focus used by MapCanvas. At the default car-view zoom,
             // the map uses its full 42-degree tilt and places the GPS point at 82% of the focus height.
+            // GPS focus on the tilted map sits at ~82% of the focus rect (ANCHOR_TILTED).
+            // Size the GLB to the same road scale as the 2D marker (no arbitrary 1.7x).
+            // Bias the box so the tyre contact plane lands on that focus point.
             val anchorY = mapFocus?.let { it.top + it.height * 0.82f } ?: 0.82f
-            val modelWidth = (carDp * 1.7f).dp
-            val modelHeight = modelWidth * 1.15f
+            val modelWidth = carDp.dp
+            val modelHeight = modelWidth * 1.2f
             if (d.prefs.glbMapModel) Box(
                 Modifier.offset(
                     x = (maxWidth - modelWidth) / 2,
-                    y = maxHeight * anchorY - modelHeight / 2,
+                    y = maxHeight * anchorY - modelHeight * 0.68f,
                 ).size(modelWidth, modelHeight),
             ) {
                 GlbVehiclePreview(
