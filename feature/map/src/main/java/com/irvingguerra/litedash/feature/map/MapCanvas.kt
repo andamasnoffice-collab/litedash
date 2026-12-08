@@ -804,7 +804,7 @@ fun MapCanvas(
                         routeWorld, routeDone,
                         routeWidth?.let { it.toPx() * ts * n.toFloat() / (tilePx(density) * 2f.pow(driveZoom)) } ?: 0f,
                         routeArrows = canFlow, trailWorld = trailWorld,
-                        tiltDegrees = if (following || navFollow || carView) 42f else 60f,
+                        tiltDegrees = if (following || navFollow || carView) 50f else 60f,
                     )
                 }
                 // Leer el avance aquí solo vuelve a pintar (no rehace el cuadro).
