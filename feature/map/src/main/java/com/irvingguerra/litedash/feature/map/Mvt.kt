@@ -165,6 +165,9 @@ fun parseVectorTile(data: ByteArray): VectorTile? {
         // Dañada o cortada (fuera de rango al leerla): lo que se alcanzó a leer.
     }
     if (layers == 0 && data.isNotEmpty()) return null
+    // Painter order: distant/upper footprints first, foreground buildings last. This reduces roof/facade
+    // overlap artifacts when adjacent polygons touch or overlap in the same vector tile.
+    buildings.sortBy { it.shape.bottom }
     return VectorTile(
         extent, water, parks, rivers, roads, names, oneway.map { it.toBooleanArray() }, landAreas, buildings,
     )
