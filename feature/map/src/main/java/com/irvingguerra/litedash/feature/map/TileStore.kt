@@ -110,6 +110,12 @@ class TileStore(context: Context, private val userAgent: String, val source: Til
 
     fun tile(key: Long): ImageBitmap? = memory.get(key)
 
+    /** Parsed vector geometry for a tile already loaded by the map. Null when the source is raster-only or not decoded yet. */
+    fun vectorTile(key: Long): VectorTile? {
+        val vectorSource = source as? VectorTiles ?: return null
+        return vectorSource.vectorTile(source.origin(key))
+    }
+
     /**
      * Las teselas que ve ahora el mapa [view] (el widget y el mapa en grande comparten almacén: cuenta lo de todos):
      * se cargan las que falten; las que ya nadie ve salen de la fila. Se llama solo cuando cambian.
