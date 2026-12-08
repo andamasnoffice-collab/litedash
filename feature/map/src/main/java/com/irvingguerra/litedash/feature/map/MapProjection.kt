@@ -85,7 +85,7 @@ internal class MapProjection {
             val drop = atY - TOP_GAP * height
             val room = c - drop * s / camera
             val needed = if (room > 0f) drop / room else Float.MAX_VALUE
-            far = needed.coerceIn(REACH * side, MAX_REACH * side)
+            far = needed.coerceIn(0f, MAX_REACH * side)
             // Lo mismo que Camera.rotateX (la y se encoge y lo de arriba se aleja), centrado en tu posición:
             // trasladar(at) · inclinar · trasladar(−at) · girar.
             fill(step, 1f, 0f, -atX, 0f, 1f, -atY, 0f, 0f, 1f)
