@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,6 +73,7 @@ import com.irvingguerra.litedash.core.ui.Typography
 import com.irvingguerra.litedash.core.vehicle.Signal
 import com.irvingguerra.litedash.core.vehicle.watch
 import com.irvingguerra.litedash.feature.map.GuidanceState
+import com.irvingguerra.litedash.feature.map.GlbVehiclePreview
 import com.irvingguerra.litedash.feature.map.Maneuver
 import com.irvingguerra.litedash.feature.map.ManeuverType
 import com.irvingguerra.litedash.feature.map.MapCamera
@@ -329,6 +332,7 @@ private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, 
     }
     val camera = rememberMapCamera()
     val marker = rememberRearMarker(d, d.cars.pkg(d.prefs.carModel))
+    var glbReady by remember { mutableStateOf(false) }
     val position = d.trip.position
     val kmh = d.bus.watch(Signal.SPEED)
     val s = session.state
@@ -360,13 +364,31 @@ private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, 
             }
         } else if (position != null) {
             val onRoute = s != null && !s.offRoute
+            val mapFocus = guideFocus(0, bottomPx, constraints.maxHeight)
             MapCanvas(
                 store, if (onRoute) s.lat else position.latitude, if (onRoute) s.lon else position.longitude,
                 youBearing(d, session, s), kmh, look, Modifier.fillMaxSize(), camera,
-                navigating = true, interactive = false, marker = marker, active = active,
+                navigating = true, interactive = false, marker = marker, hideVehicleMarker = glbReady, active = active,
                 route = session.route.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, routeWidth = carDp.dp,
-                focus = guideFocus(0, bottomPx, constraints.maxHeight),
+                focus = mapFocus,
             )
+            // Anchor GLB at the same GPS focus used by MapCanvas. At the default car-view zoom,
+            // the map uses its full 42-degree tilt and places the GPS point at 82% of the focus height.
+            val anchorY = mapFocus?.let { it.top + it.height * 0.82f } ?: 0.82f
+            val modelWidth = carDp
+            val modelHeight = carDp * 1.45f
+            Box(
+                Modifier.offset(
+                    x = (maxWidth - modelWidth) / 2,
+                    y = maxHeight * anchorY - modelHeight / 2,
+                ).size(modelWidth, modelHeight),
+            ) {
+                GlbVehiclePreview(
+                    modifier = Modifier.fillMaxSize(),
+                    transparent = true,
+                    onModelReady = { glbReady = it },
+                )
+            }
         }
         // La velocidad, grande, a la izquierda debajo de la vuelta; sin dato, una raya (no «0»: parecería que vas parado).
         Column(Modifier.align(Alignment.TopStart).padding(start = 20.dp, top = topDp + 8.dp)) {
