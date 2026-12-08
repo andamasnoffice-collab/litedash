@@ -109,6 +109,9 @@ class VectorTiles(
 
     override fun names(origin: Long): TileNames? = names.get(origin)
 
+    /** Parsed vector geometry for a tile already decoded by this source. */
+    fun vectorTile(origin: Long): VectorTile? = parsed.get(origin)
+
     /** Las leídas pesan (miles de formas); los nombres, poco: esos se quedan. */
     override fun trim() = parsed.evictAll()
 
