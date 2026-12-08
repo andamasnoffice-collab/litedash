@@ -1,9 +1,17 @@
 package com.irvingguerra.litedash.feature.map
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
 import io.github.sceneview.math.Position
@@ -33,8 +41,23 @@ fun GlbVehiclePreview(
     }
     val modelRotation = remember { Rotation(y = 180f) }
 
-    SceneView(
-        modifier = modifier,
+    Box(modifier) {
+        Canvas(Modifier.fillMaxSize()) {
+            val shadowCenter = Offset(size.width * 0.5f, size.height * 0.55f)
+            val shadowWidth = size.width * 0.62f
+            val shadowHeight = size.height * 0.13f
+            drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color.Black.copy(alpha = 0.34f), Color.Black.copy(alpha = 0.12f), Color.Transparent),
+                    center = shadowCenter,
+                    radius = shadowWidth * 0.55f,
+                ),
+                topLeft = Offset(shadowCenter.x - shadowWidth / 2f, shadowCenter.y - shadowHeight / 2f),
+                size = Size(shadowWidth, shadowHeight),
+            )
+        }
+        SceneView(
+        modifier = Modifier.fillMaxSize(),
         engine = engine,
         modelLoader = modelLoader,
         cameraNode = cameraNode,
@@ -51,6 +74,7 @@ fun GlbVehiclePreview(
                 centerOrigin = Position(x = 0f, y = -1f, z = 0f),
                 rotation = modelRotation,
             )
+        }
         }
     }
 }
