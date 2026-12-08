@@ -508,10 +508,15 @@ private fun LiveMap(
             trail = dailyTrail.takeIf { mapRoute == null },
             navigation = guiding, turnAhead = onRoute && session != null && turnAhead(session.route, guidance!!),
             marker = locationMarker,
-            hideVehicleMarker = d.prefs.glbMapModel && glbReady,
+            // The GLB is a screen-anchored vehicle, so only hide the map-space marker while
+            // the camera is centered. When the user pans or inspects a place, restore the
+            // correctly projected 2D marker instead of leaving the GLB floating at screen center.
+            hideVehicleMarker = d.prefs.glbMapModel && glbReady && centered,
         )
-        if (d.prefs.glbMapModel) {
-            val modelWidth = (markerWidthDp(minOf(maxWidth, maxHeight).value) * 1.7f).dp
+        if (d.prefs.glbMapModel && centered) {
+            // Keep the 3D model close to the established 2D marker footprint; the old 1.7x
+            // multiplier made it obscure nearby streets and route details.
+            val modelWidth = (markerWidthDp(minOf(maxWidth, maxHeight).value) * 1.15f).dp
             val modelHeight = modelWidth * 1.15f
             val anchorY = if (guiding) 0.82f else 0.6f
             Box(
