@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -58,6 +59,7 @@ import com.irvingguerra.litedash.feature.car.CarStill
 import com.irvingguerra.litedash.feature.car.CarTurntable
 import com.irvingguerra.litedash.feature.car.CatalogEntry
 import com.irvingguerra.litedash.feature.car.PaintFinish
+import com.irvingguerra.litedash.feature.map.GlbVehiclePreview
 
 /** Dónde se recuerda la pestaña de Tu auto. */
 private const val CAR_TABS = "car"
@@ -96,7 +98,7 @@ internal fun CarSettings(d: Dependencies) {
             unreachable = true
         }
     }
-    val tab = tabs(listOf(R.string.tab_my_car, R.string.tab_models, R.string.reminders), CAR_TABS)
+    val tab = tabs(listOf(R.string.tab_my_car, R.string.tab_models), CAR_TABS)
     val entry = pkg?.let { p -> catalog?.firstOrNull { it.id == p.id } }
 
     if (tab == 0) SettingsCard {
@@ -114,6 +116,19 @@ internal fun CarSettings(d: Dependencies) {
         Label(stringResource(R.string.color), Typography.label, c.textMuted)
         CarColorPicker(prefs)
         if (pkg != null) FinishPicker(prefs, cars, pkg, entry)
+    }
+    // GLB yang dibundel di APK: preview Filament sungguhan, bukan sprite/bitmap putaran lama.
+    if (tab == 0) SettingsCard("Model kendaraan 3D (GLB)") {
+        Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(12.dp))) {
+            GlbVehiclePreview(Modifier.fillMaxSize())
+        }
+        Label("Model 3D minivan dari assets/models/minivan.glb", Typography.small, c.textMuted)
+        Button(
+            if (prefs.glbMapModel) "GLB aktif di peta" else "Gunakan model GLB di peta",
+            { prefs.glbMapModel = !prefs.glbMapModel },
+            primary = prefs.glbMapModel,
+        )
+        Label("Jika aktif, model GLB menggantikan ikon 2D pada peta dan tampilan navigasi.", Typography.small, c.textMuted)
     }
     if (tab == 0 && pkg != null) {
         SettingsCard("${pkg.make} ${pkg.name} ${entry?.years ?: pkg.year}") {
@@ -141,11 +156,7 @@ internal fun CarSettings(d: Dependencies) {
             SettingsCard { Label(stringResource(R.string.car_coming_soon), Typography.small, c.textMuted) }
         }
     }
-    if (tab == 2) SettingsCard(stringResource(R.string.reminders), stringResource(R.string.reminders_help)) {
-        ReminderSettings(d.reminders)
-    }
-    if (tab == 2) OdometerServiceSettings(d.odometer)
-    if (tab == 2) GpsSpeedCorrectionSettings(d.prefs)
+    if (tab == 0) GpsSpeedCorrectionSettings(d.prefs)
 }
 
 /**
@@ -428,7 +439,7 @@ private fun GpsSpeedCorrectionSettings(prefs: Preferences) {
 }
 
 @Composable
-private fun OdometerServiceSettings(repo: OdometerRepository) {
+internal fun OdometerServiceSettings(repo: OdometerRepository) {
     val c = LocalColors.current
     val reading = repo.reading
     var absoluteKm by remember { mutableStateOf(if (reading.initialized) reading.totalKm.toLong().toString() else "") }

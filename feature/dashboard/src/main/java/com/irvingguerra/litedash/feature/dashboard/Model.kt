@@ -201,6 +201,8 @@ object TileTypes {
     /** Una foto tuya; [Tile.data] es el nombre de su archivo (vacío = sin foto todavía). */
     const val IMAGE = "image"
     const val MUSIC = "music"
+    /** YouTube search and embedded player widget. */
+    const val YOUTUBE = "youtube"
     /** La radio de la pantalla (FM) o la de LiteDash por internet. */
     const val RADIO = "radio"
     /** Mapa de OpenStreetMap con tu posición (feature/map). */

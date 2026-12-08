@@ -2,6 +2,7 @@ package com.irvingguerra.litedash
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.LinearGradient
@@ -90,8 +91,11 @@ import com.irvingguerra.litedash.feature.apps.App
 import com.irvingguerra.litedash.feature.apps.normalize
 import com.irvingguerra.litedash.feature.car.CarPackage
 import com.irvingguerra.litedash.feature.car.snapshot
+import com.irvingguerra.litedash.feature.car.snapshotTopView
 import com.irvingguerra.litedash.feature.dashboard.TileTypes
 import com.irvingguerra.litedash.feature.map.IndexState
+import com.irvingguerra.litedash.feature.map.GlbVehiclePreview
+import com.irvingguerra.litedash.feature.map.markerWidthDp
 import com.irvingguerra.litedash.feature.map.MapCamera
 import com.irvingguerra.litedash.feature.map.MapCanvas
 import com.irvingguerra.litedash.feature.map.MapLook
@@ -472,6 +476,23 @@ private fun LiveMap(
     // Del bus (la del OBD si hay escáner, si no la del GPS): andando (o con Waze/Maps navegando) va de viaje.
     val kmh = d.bus.watch(Signal.SPEED)
     val navigating = d.navigation.instruction != null
+    // Si la guía propia está activa, el mapa del widget usa la misma cámara inclinada que la pantalla de navegación.
+    // Así no aparece una vista plana distinta al cambiar entre el mapa y el tablero.
+    val session = Driving.session
+    val guidance = session?.state
+    val onRoute = guidance != null && !guidance.offRoute
+    val mapLat = if (onRoute) guidance!!.lat else position?.latitude
+    val mapLon = if (onRoute) guidance!!.lon else position?.longitude
+    val mapBearing = if (session != null) youBearing(d, session, guidance) else d.trip.bearing
+    val mapRoute = session?.route?.points ?: route
+    val mapRouteDone = guidance?.let { it.point + it.fraction } ?: 0f
+    // Jejak hari ini hanya menjadi lapisan saat tidak ada rute navigasi aktif.
+    val dailyTrail = remember(d.trip.dailyTrack.today) {
+        d.trip.dailyTrack.today.flatMap { listOf((it.latitude * 1_000_000).toInt(), (it.longitude * 1_000_000).toInt()) }.toIntArray()
+            .takeIf { it.size >= 4 }
+    }
+    val guiding = session != null
+    var glbReady by remember { mutableStateOf(false) }
     // Solo cambia al mover o centrar el mapa (no con cada movimiento del dedo).
     val centered by remember(camera) { derivedStateOf { camera.centered } }
     BoxWithConstraints(modifier) {
@@ -479,26 +500,50 @@ private fun LiveMap(
             Label(stringResource(R.string.map_waiting), Typography.body, c.textMuted, maxLines = 2, modifier = Modifier.align(Alignment.Center).padding(16.dp))
             return@BoxWithConstraints
         }
-        val locationMarker = remember { createLocationCarMarker().asImageBitmap() }
+        val locationMarker = rememberLocationCarMarker(d) ?: remember { createLocationCarMarker().asImageBitmap() }
         MapCanvas(
-            store, position.latitude, position.longitude, d.trip.bearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
-            active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, fixedZoom = fixedZoom, focus = focus,
+            store, mapLat ?: position.latitude, mapLon ?: position.longitude, mapBearing, kmh, look, Modifier.fillMaxSize(), camera, navigating,
+            active = active, onTap = onTap, pin = pin, onLongPress = onLongPress,
+            route = mapRoute, routeDone = mapRouteDone, fixedZoom = fixedZoom, focus = focus,
+            trail = dailyTrail.takeIf { mapRoute == null },
+            navigation = guiding, turnAhead = onRoute && session != null && turnAhead(session.route, guidance!!),
             marker = locationMarker,
+            hideVehicleMarker = d.prefs.glbMapModel && glbReady,
         )
+        if (d.prefs.glbMapModel) {
+            val modelWidth = (markerWidthDp(minOf(maxWidth, maxHeight).value) * 1.7f).dp
+            val modelHeight = modelWidth * 1.15f
+            val anchorY = if (guiding) 0.82f else 0.6f
+            Box(
+                Modifier.offset(
+                    x = (maxWidth - modelWidth) / 2,
+                    y = maxHeight * anchorY - modelHeight / 2,
+                ).size(modelWidth, modelHeight),
+            ) {
+                GlbVehiclePreview(
+                    modifier = Modifier.fillMaxSize(),
+                    transparent = true,
+                    onModelReady = { glbReady = it },
+                )
+            }
+        }
         // Con la tarjeta de un lugar abajo a la izquierda, lo de aquí estorba (al cerrarla vuelve a ti).
         if (!overlay) return@BoxWithConstraints
-        // Abajo a la izquierda (a la derecha van los créditos): centrar si lo moviste, la calle y si es en línea o bajado.
+        // Nombre de calle en la parte superior central para que sea fácil de leer y no se mezcle con los créditos.
         val offline = MapPacks.get(context).covers(position.latitude, position.longitude) || OfflineMaps.get(context).covers(position.latitude, position.longitude)
         // Angosto, los créditos ocupan dos renglones a lo ancho: lo de la izquierda va arriba de ellos y sin el estado.
         val narrow = maxWidth < NARROW_MAP
         val tall = maxHeight >= STATUS_HEIGHT
         val showStatus = tall && !narrow
+        camera.street?.let { street ->
+            MapPill(Icons.location, street, c.text, large = true,
+                modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 8.dp))
+        }
         Column(
             Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, bottom = if (narrow) 44.dp else 8.dp).widthIn(max = if (narrow) maxWidth else maxWidth * 0.55f),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (!centered) IconButton(Icons.recenter, camera::recenter, size = 44.dp, background = c.surface.copy(alpha = 0.9f), color = c.accent)
-            camera.street?.let { MapPill(Icons.location, it, c.text) }
             // En línea con la fecha de la pantalla atrás no baja nada (HTTPS falla): se dice eso, aunque el mapa sea chico.
             val clockWrong = !offline && Https.clockLooksWrong()
             // Un mapa bajado que se ve sin sus calles (se usan las de las zonas o de internet): se dice y, si se puede, se bajan.
@@ -548,7 +593,7 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
     val store = rememberTileStore(d, look, c.dark, BACKDROP_KEY)
     val camera = sharedMapCamera(BACKDROP_KEY)
     // Gunakan marker Honda Freed yang sama dengan widget peta; jika null, MapCanvas menampilkan segitiga standar.
-    val locationMarker = remember { createLocationCarMarker().asImageBitmap() }
+    val locationMarker = rememberLocationCarMarker(d) ?: remember { createLocationCarMarker().asImageBitmap() }
     val position = d.trip.position ?: return
     val kmh = d.bus.watch(Signal.SPEED)
     val navigating = d.navigation.instruction != null
@@ -585,125 +630,138 @@ internal fun MapBackdrop(d: Dependencies, focus: Rect?, covered: Boolean, guide:
 }
 
 
-/** Marker 3D blanco inspirado en una Honda Freed GB3, vista desde arriba y con el frente hacia arriba. */
+/** Compact shaded top-down Honda Freed-style minivan marker. The map applies its plane projection to this single bitmap. */
 internal fun createLocationCarMarker(): Bitmap {
-    val bitmap = Bitmap.createBitmap(160, 224, Bitmap.Config.ARGB_8888)
+    val bitmap = Bitmap.createBitmap(180, 280, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // Sombra de contacto para separar el vehículo del mapa.
-    p.color = 0x66000000
-    p.setShadowLayer(9f, 0f, 7f, 0x88000000.toInt())
-    canvas.drawRoundRect(RectF(28f, 17f, 132f, 211f), 36f, 36f, p)
+    // Ground shadow and four tyres.
+    p.color = 0x55000000
+    p.setShadowLayer(12f, 2f, 8f, 0x88000000.toInt())
+    canvas.drawRoundRect(RectF(24f, 12f, 156f, 270f), 52f, 52f, p)
     p.clearShadowLayer()
+    p.color = 0xFF151A20.toInt()
+    canvas.drawRoundRect(RectF(17f, 57f, 39f, 112f), 8f, 8f, p)
+    canvas.drawRoundRect(RectF(141f, 57f, 163f, 112f), 8f, 8f, p)
+    canvas.drawRoundRect(RectF(17f, 190f, 39f, 245f), 8f, 8f, p)
+    canvas.drawRoundRect(RectF(141f, 190f, 163f, 245f), 8f, 8f, p)
 
-    // Neumáticos y pasos de rueda.
-    p.color = 0xFF171B20.toInt()
-    canvas.drawRoundRect(RectF(12f, 49f, 34f, 91f), 8f, 8f, p)
-    canvas.drawRoundRect(RectF(126f, 49f, 148f, 91f), 8f, 8f, p)
-    canvas.drawRoundRect(RectF(12f, 151f, 34f, 193f), 8f, 8f, p)
-    canvas.drawRoundRect(RectF(126f, 151f, 148f, 193f), 8f, 8f, p)
-    p.color = 0xFF69727C.toInt()
-    canvas.drawRoundRect(RectF(15f, 57f, 31f, 83f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(129f, 57f, 145f, 83f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(15f, 159f, 31f, 185f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(129f, 159f, 145f, 185f), 5f, 5f, p)
-
-    // Silueta alta y compacta de un monovolumen Freed: frontal corto, cabina amplia y parte trasera vertical.
+    // Tall minivan body, front at the top.
     val body = Path().apply {
-        moveTo(55f, 10f)
-        cubicTo(42f, 11f, 34f, 21f, 30f, 39f)
-        lineTo(23f, 72f)
-        lineTo(22f, 174f)
-        cubicTo(22f, 198f, 33f, 211f, 52f, 213f)
-        lineTo(108f, 213f)
-        cubicTo(127f, 211f, 138f, 198f, 138f, 174f)
-        lineTo(137f, 72f)
-        lineTo(130f, 39f)
-        cubicTo(126f, 21f, 118f, 11f, 105f, 10f)
+        moveTo(55f, 12f)
+        cubicTo(69f, 4f, 111f, 4f, 125f, 12f)
+        cubicTo(145f, 22f, 151f, 43f, 153f, 70f)
+        lineTo(153f, 216f)
+        cubicTo(151f, 251f, 139f, 270f, 120f, 275f)
+        cubicTo(101f, 280f, 79f, 280f, 60f, 275f)
+        cubicTo(41f, 270f, 29f, 251f, 27f, 216f)
+        lineTo(27f, 70f)
+        cubicTo(29f, 43f, 35f, 22f, 55f, 12f)
         close()
     }
-    // Costado inferior desplazado: crea una pared visible bajo la carrocería.
-    val side = Path()
-    body.offset(5f, 8f, side)
-    p.color = 0xFF65717E.toInt()
-    canvas.drawPath(side, p)
-    p.color = 0xFFB8C1CA.toInt()
-    p.style = Paint.Style.STROKE
+    p.shader = LinearGradient(25f, 20f, 155f, 265f,
+        intArrayOf(0xFFFFFFFF.toInt(), 0xFFE8EDF2.toInt(), 0xFFB9C4CE.toInt(), 0xFFF7F9FB.toInt()),
+        floatArrayOf(0f, 0.38f, 0.78f, 1f), Shader.TileMode.CLAMP)
+    canvas.drawPath(body, p)
+    p.shader = null
+
+    // Side shoulders and raised centre panels create a clearer 3D body volume at small map scale.
+    p.shader = LinearGradient(25f, 0f, 155f, 0f,
+        intArrayOf(0xFF66727D.toInt(), 0x00FFFFFF, 0x22FFFFFF, 0x00FFFFFF, 0xFF66727D.toInt()),
+        floatArrayOf(0f, 0.18f, 0.5f, 0.82f, 1f), Shader.TileMode.CLAMP)
+    canvas.drawPath(body, p)
+    p.shader = null
+    p.color = 0x99FFFFFF.toInt()
     p.strokeWidth = 3f
-    canvas.drawPath(side, p)
+    p.style = Paint.Style.STROKE
+    canvas.drawLine(48f, 38f, 48f, 238f, p)
+    canvas.drawLine(132f, 38f, 132f, 238f, p)
     p.style = Paint.Style.FILL
 
-    // Pintura blanca perlada con laterales sombreados y reflejo central.
-    p.shader = LinearGradient(22f, 0f, 140f, 0f,
-        intArrayOf(0xFF87939F.toInt(), 0xFFFFFFFF.toInt(), 0xFFE6EBF0.toInt(), 0xFF8995A1.toInt()),
-        floatArrayOf(0f, 0.22f, 0.72f, 1f), Shader.TileMode.CLAMP)
+    // Front windscreen, roof and rear glass, aligned on the vehicle centreline.
+    p.color = 0xFF172B3A.toInt()
+    canvas.drawRoundRect(RectF(43f, 29f, 137f, 82f), 22f, 22f, p)
+    p.shader = LinearGradient(45f, 30f, 135f, 82f, 0xFF71899A.toInt(), 0xFF142331.toInt(), Shader.TileMode.CLAMP)
+    canvas.drawRoundRect(RectF(47f, 33f, 133f, 78f), 17f, 17f, p)
+    p.shader = null
+    p.color = 0xFFCAD3DB.toInt()
+    canvas.drawRoundRect(RectF(43f, 88f, 137f, 190f), 13f, 13f, p)
+    p.color = 0xFF253746.toInt()
+    canvas.drawRoundRect(RectF(48f, 94f, 132f, 184f), 9f, 9f, p)
+    p.shader = LinearGradient(50f, 95f, 130f, 183f, 0xFF536D80.toInt(), 0xFF172633.toInt(), Shader.TileMode.CLAMP)
+    canvas.drawRoundRect(RectF(50f, 96f, 130f, 182f), 8f, 8f, p)
+    p.shader = null
+    p.color = 0xFF172B3A.toInt()
+    canvas.drawRoundRect(RectF(43f, 196f, 137f, 246f), 15f, 15f, p)
+    p.shader = LinearGradient(45f, 198f, 135f, 244f, 0xFF526A7A.toInt(), 0xFF152330.toInt(), Shader.TileMode.CLAMP)
+    canvas.drawRoundRect(RectF(47f, 200f, 133f, 242f), 11f, 11f, p)
+    p.shader = null
+    // Glass reflections and a subtle roof crown make the top view read as a miniature model.
+    p.shader = LinearGradient(48f, 32f, 132f, 78f, 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+    canvas.drawRoundRect(RectF(49f, 34f, 131f, 43f), 6f, 6f, p)
+    p.shader = null
+    p.color = 0x55808F9C
+    p.strokeWidth = 2f
+    p.style = Paint.Style.STROKE
+    canvas.drawRoundRect(RectF(44f, 87f, 136f, 191f), 12f, 12f, p)
+    canvas.drawRoundRect(RectF(43f, 195f, 137f, 247f), 14f, 14f, p)
+    p.style = Paint.Style.FILL
+
+    // Mirrors, bumpers, headlights and tail lamps.
+    p.color = 0xFFE2E8ED.toInt()
+    canvas.drawRoundRect(RectF(18f, 73f, 34f, 96f), 5f, 5f, p)
+    canvas.drawRoundRect(RectF(146f, 73f, 162f, 96f), 5f, 5f, p)
+    p.color = 0xFFFFF4D8.toInt()
+    canvas.drawRoundRect(RectF(39f, 13f, 63f, 23f), 4f, 4f, p)
+    canvas.drawRoundRect(RectF(117f, 13f, 141f, 23f), 4f, 4f, p)
+    p.color = 0xFFE34D4D.toInt()
+    canvas.drawRoundRect(RectF(38f, 257f, 62f, 269f), 4f, 4f, p)
+    canvas.drawRoundRect(RectF(118f, 257f, 142f, 269f), 4f, 4f, p)
+
+    // Subtle panel seams and clear-coat highlights.
+    p.color = 0x66818D98
+    p.strokeWidth = 1.5f
+    p.style = Paint.Style.STROKE
+    canvas.drawLine(37f, 84f, 143f, 84f, p)
+    canvas.drawLine(37f, 190f, 143f, 190f, p)
     canvas.drawPath(body, p)
-    p.shader = null
-
-    // Capó delantero con reflejo y parrilla discreta.
-    p.shader = LinearGradient(42f, 19f, 118f, 49f, 0xFFFFFFFF.toInt(), 0xFFD0D8E0.toInt(), Shader.TileMode.CLAMP)
-    canvas.drawRoundRect(RectF(42f, 19f, 118f, 49f), 13f, 13f, p)
-    p.shader = null
-    p.color = 0xFFFFFFFF.toInt()
-    p.style = Paint.Style.STROKE
+    p.color = 0xCCFFFFFF.toInt()
     p.strokeWidth = 2f
-    canvas.drawArc(RectF(45f, 20f, 115f, 45f), 190f, 160f, false, p)
-    p.style = Paint.Style.FILL
-    p.color = 0xFFB8C0C9.toInt()
-    canvas.drawRoundRect(RectF(61f, 24f, 99f, 31f), 3f, 3f, p)
-    p.color = 0xFF303943.toInt()
-    canvas.drawRoundRect(RectF(64f, 34f, 96f, 41f), 3f, 3f, p)
-
-    // Parabrisas amplio y cristales laterales oscuros.
-    p.color = 0xFF243D52.toInt()
-    canvas.drawRoundRect(RectF(38f, 51f, 122f, 91f), 12f, 12f, p)
-    canvas.drawRoundRect(RectF(35f, 99f, 49f, 153f), 6f, 6f, p)
-    canvas.drawRoundRect(RectF(111f, 99f, 125f, 153f), 6f, 6f, p)
-    canvas.drawRoundRect(RectF(38f, 160f, 122f, 190f), 9f, 9f, p)
-    // Reflejos de cristal para dar sensación de volumen 3D.
-    p.color = 0xFF66849A.toInt()
-    canvas.drawRoundRect(RectF(43f, 55f, 58f, 85f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(43f, 164f, 57f, 185f), 4f, 4f, p)
-
-    // Techo blanco elevado, separado por molduras.
-    p.color = 0xFF9DA8B3.toInt()
-    canvas.drawRoundRect(RectF(47f, 95f, 115f, 161f), 11f, 11f, p)
-    p.shader = LinearGradient(49f, 95f, 112f, 158f, 0xFFFFFFFF.toInt(), 0xFFDCE3EA.toInt(), Shader.TileMode.CLAMP)
-    canvas.drawRoundRect(RectF(49f, 94f, 112f, 157f), 10f, 10f, p)
-    p.shader = null
-    p.color = 0xFFFFFFFF.toInt()
-    p.style = Paint.Style.STROKE
-    p.strokeWidth = 2f
-    canvas.drawRoundRect(RectF(51f, 96f, 110f, 155f), 8f, 8f, p)
-    p.style = Paint.Style.FILL
-    p.color = 0xFFB9C2CB.toInt()
-    p.strokeWidth = 2f
-    canvas.drawLine(80f, 98f, 80f, 152f, p)
-    canvas.drawLine(49f, 125f, 111f, 125f, p)
-
-    // Espejos laterales, luces delanteras y traseras.
-    p.color = 0xFFE9EDF1.toInt()
-    canvas.drawRoundRect(RectF(17f, 47f, 34f, 65f), 5f, 5f, p)
-    canvas.drawRoundRect(RectF(126f, 47f, 143f, 65f), 5f, 5f, p)
-    p.color = 0xFFFFF4D6.toInt()
-    canvas.drawRoundRect(RectF(34f, 14f, 58f, 23f), 4f, 4f, p)
-    canvas.drawRoundRect(RectF(102f, 14f, 126f, 23f), 4f, 4f, p)
-    p.color = 0xFFE84B4B.toInt()
-    canvas.drawRoundRect(RectF(28f, 192f, 47f, 204f), 4f, 4f, p)
-    canvas.drawRoundRect(RectF(113f, 192f, 132f, 204f), 4f, 4f, p)
-
-    // Contorno fino para mantener legibilidad sobre cualquier color del mapa.
-    p.style = Paint.Style.STROKE
-    p.strokeWidth = 2.2f
-    p.color = 0xFF8D969F.toInt()
-    canvas.drawPath(body, p)
+    canvas.drawLine(49f, 35f, 49f, 72f, p)
     p.style = Paint.Style.FILL
     return bitmap
 }
 
 /** Sin hueco medido todavía: toda la pantalla. */
 private val WHOLE_SCREEN = Rect(0f, 0f, 1f, 1f)
+
+/**
+ * Marcador 3D del mapa: usa el modelo seleccionado (o el sedán 3D genérico) y lo prepara fuera del hilo principal.
+ * La vista trasera apunta hacia delante; el mapa gira debajo del vehículo, como en la navegación.
+ */
+@Composable
+private fun rememberLocationCarMarker(d: Dependencies): ImageBitmap {
+    // Gunakan sudut belakang tiga-perempat dari paket putaran kendaraan, bukan tampak atas 2D.
+    // Peta tetap berputar mengikuti arah perjalanan sehingga bagian depan mobil menghadap ke jalan.
+    val pkg = d.cars.pkg(d.prefs.carModel)
+    val paint = d.prefs.carPaint
+    val marker by produceState(
+        initialValue = remember { createLocationCarMarker().asImageBitmap() },
+        key1 = pkg?.id,
+        key2 = paint,
+    ) {
+        val bitmap = pkg?.let { car ->
+            withContext(Dispatchers.Default) {
+                d.cars.snapshot(car, paint, LOCATION_MARKER_PX, turn = REAR_TURN, floor = false)
+            }
+        }
+        value = bitmap?.asImageBitmap() ?: createLocationCarMarker().asImageBitmap()
+    }
+    return marker
+}
+
+private const val LOCATION_MARKER_PX = 640
 
 /** Tu auto de espaldas para ponerlo sobre el mapa ([car] null = sin auto: la flecha); se dibuja y recorta fuera del hilo principal. */
 @Composable
@@ -772,15 +830,16 @@ internal fun sharedMapCamera(key: String?): MapCamera =
 
 /** Una pastilla sobre el mapa: ícono y un texto corto (de [maxLines] renglones). */
 @Composable
-private fun MapPill(icon: ImageVector, text: String, color: Color, maxLines: Int = 1) {
+private fun MapPill(icon: ImageVector, text: String, color: Color, maxLines: Int = 1, large: Boolean = false, modifier: Modifier = Modifier) {
     val c = LocalColors.current
     Row(
-        Modifier.floatingGlass(LocalCardLook.current, c.dark, RoundedCornerShape(Radius.small), c.surface.copy(alpha = 0.88f)).padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier.floatingGlass(LocalCardLook.current, c.dark, RoundedCornerShape(Radius.small), c.surface.copy(alpha = 0.94f))
+            .padding(horizontal = if (large) 16.dp else 8.dp, vertical = if (large) 10.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, c.accent, 14.dp)
-        Label(text, Typography.small, color, maxLines = maxLines)
+        Icon(icon, c.accent, if (large) 20.dp else 14.dp)
+        Label(text, if (large) Typography.body else Typography.small, color, maxLines = maxLines)
     }
 }
 
@@ -958,14 +1017,13 @@ private fun MapLookOptions(look: MapLook, set: (MapLook) -> Unit) {
         look.zoom, { set(look.copy(zoom = it)) },
     )
     Label(stringResource(R.string.map_zoom_help), Typography.small, c.textMuted)
-    Label("Kemiringan peta", Typography.label, c.textMuted)
-    Segmented(
-        listOf(
-            MapTilt.FLAT to "2D", MapTilt.GENTLE to "25°", MapTilt.MEDIUM to "35°", MapTilt.STEEP to "50°",
-        ),
-        look.tilt, { set(look.copy(tilt = it)) },
-    )
-    Label("Atur sudut pandang peta. Mode 2D menampilkan peta dari atas.", Typography.small, c.textMuted)
+    Label("Kemiringan kamera", Typography.label, c.textMuted)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        IconButton(Icons.minus, { set(look.copy(cameraAngle = (look.cameraAngle - 5).coerceAtLeast(0), tilt = MapTilt.entries.firstOrNull { it.degrees == (look.cameraAngle - 5).coerceAtLeast(0) } ?: MapTilt.FLAT)) }, size = 40.dp)
+        Label("${look.cameraAngle}°", Typography.body, c.text)
+        IconButton(Icons.plus, { set(look.copy(cameraAngle = (look.cameraAngle + 5).coerceAtMost(60), tilt = MapTilt.entries.firstOrNull { it.degrees == (look.cameraAngle + 5).coerceAtMost(60) } ?: MapTilt.FLAT)) }, size = 40.dp)
+    }
+    Label("Atur sudut kamera dari 0° (tampak atas) sampai 60°. Perubahan berlaku pada peta dan tersimpan otomatis.", Typography.small, c.textMuted)
     Label(stringResource(R.string.map_style), Typography.label, c.textMuted)
     Segmented(
         listOf(MapStyle.THEME to stringResource(R.string.map_style_theme), MapStyle.LIGHT to stringResource(R.string.map_style_light), MapStyle.DARK to stringResource(R.string.map_style_dark)),

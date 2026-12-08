@@ -546,6 +546,8 @@ fun MapCanvas(
     interactive: Boolean = true,
     /** Tu auto en vez de la flecha (null = la flecha). */
     marker: ImageBitmap? = null,
+    /** Oculta el marcador 2D cuando una capa 3D ya representa el vehículo. */
+    hideVehicleMarker: Boolean = false,
     /** Un lugar marcado con un pin (latitud, longitud), p. ej. el que buscaste; null = ninguno. */
     pin: Pair<Double, Double>? = null,
     /** Dejar presionado un punto del mapa: su latitud y longitud (null = nada). */
@@ -559,10 +561,15 @@ fun MapCanvas(
      * null = una línea del mismo grosor en toda la pantalla.
      */
     routeWidth: Dp? = null,
+    /** Jejak GPS harian, ditampilkan sebagai bekas ban dan bukan rute navigasi. */
+    trail: IntArray? = null,
 ) {
     // La ruta en coordenadas del mundo (zoom 0), una vez: cada cuadro solo la multiplica por su zoom.
     val routeWorld = remember(route) {
         route?.let { r -> DoubleArray(r.size) { i -> if (i % 2 == 0) tileX(r[i + 1] / 1e6, 0) else tileY(r[i - 1] / 1e6, 0) } }
+    }
+    val trailWorld = remember(trail) {
+        trail?.let { r -> DoubleArray(r.size) { i -> if (i % 2 == 0) tileX(r[i + 1] / 1e6, 0) else tileY(r[i - 1] / 1e6, 0) } }
     }
     val c = LocalColors.current
     val driveZoom = store.source.maxZoom
@@ -772,7 +779,7 @@ fun MapCanvas(
                         // Suelta: se acuesta al alejarla un nivel de donde iba.
                         navFollow -> camera.followTilt * tiltFor(zoom + log2(scale), camera.followZoom)
                         carView -> tiltFor(zoom + log2(scale), driveZoom.toFloat())
-                        else -> look.tilt.degrees / 60f
+                        else -> look.cameraAngle / 60f
                     }
                     val bearing = if (pose.bearing.isNaN()) 0f else pose.bearing
                     // Hacia donde vas, o al norte; con «Automático» gira de uno a otro por el lado corto.
@@ -796,11 +803,12 @@ fun MapCanvas(
                         pin?.let { tileX(it.second, zoom) } ?: Double.NaN, pin?.let { tileY(it.first, zoom) } ?: Double.NaN,
                         routeWorld, routeDone,
                         routeWidth?.let { it.toPx() * ts * n.toFloat() / (tilePx(density) * 2f.pow(driveZoom)) } ?: 0f,
-                        routeArrows = canFlow,
+                        routeArrows = canFlow, trailWorld = trailWorld,
+                        tiltDegrees = if (following || navFollow || carView) 42f else 60f,
                     )
                 }
                 // Leer el avance aquí solo vuelve a pintar (no rehace el cuadro).
-                onDrawBehind { frame.draw(this, store, accent, marker, focus, dark, flow.floatValue) }
+                onDrawBehind { frame.draw(this, store, accent, marker, focus, dark, flow.floatValue, hideVehicleMarker) }
             },
         )
         val credits = if (short) store.source.attributionShort else store.source.attribution

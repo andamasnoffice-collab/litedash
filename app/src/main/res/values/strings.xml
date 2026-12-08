@@ -19,6 +19,14 @@
     <string name="tile_road">Carretera</string>
     <string name="tile_image">Imagen</string>
     <string name="tile_music">Música</string>
+    <string name="tile_youtube">YouTube</string>
+    <string name="tile_youtube_help">Busca videos y reprodúcelos aquí con el reproductor oficial. El video se bloquea cuando el vehículo está en movimiento.</string>
+    <string name="youtube_search_hint">Buscar videos en YouTube</string>
+    <string name="youtube_search">Buscar</string>
+    <string name="youtube_favorite">★</string>
+    <string name="youtube_favorites">Favoritos</string>
+    <string name="youtube_parked">Video bloqueado mientras el vehículo está en movimiento. Usa YouTube con el vehículo estacionado.</string>
+    <string name="youtube_no_video">Busca y selecciona un video para reproducirlo aquí.</string>
     <string name="tile_clock">Reloj</string>
     <string name="tile_phone">Teléfono</string>
     <string name="tile_app">App</string>
@@ -422,7 +430,7 @@
     <!-- Escáner OBD (Taller) y velocímetro -->
     <string name="tile_speedometer">Velocímetro</string>
     <string name="tile_speedometer_help">Velocidad en el estilo que quieras · del OBD si está conectado; si no, del GPS</string>
-    <string name="workshop">Taller</string>
+    <string name="workshop">Servis &amp; Perawatan</string>
     <string name="tile_workshop_help">Acceso directo en tu inicio al Taller (escáner OBD: códigos de falla, verificación y sensores)</string>
     <string name="obd_adapter">Adaptador OBD</string>
     <string name="obd_adapter_help">Conecta el adaptador al puerto OBD (abajo del volante). Si es Bluetooth, emparéjalo en Ajustes de Android y elígelo aquí; si no aparece, toca Buscar adaptador. Si es Wi-Fi, conéctate a su red y escribe su dirección.</string>
@@ -925,4 +933,8 @@
     <string name="bar_size_large">Grande</string>
     <string name="tile_service">Servicio</string>
     <string name="tile_service_help">Muestra el próximo mantenimiento y los kilómetros restantes</string>
+    <string name="trip_tracking_channel">Pelacakan perjalanan</string>
+    <string name="trip_tracking_notification">LiteDash sedang merekam perjalanan</string>
+    <string name="trip_tracking_background">Kilometer dan data perjalanan tetap direkam saat aplikasi lain dibuka.</string>
+    <string name="trip_tracking_stop">Hentikan pelacakan</string>
 </resources>

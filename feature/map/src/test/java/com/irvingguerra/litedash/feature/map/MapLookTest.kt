@@ -35,8 +35,15 @@ class MapLookTest {
         assertEquals("palette=custom;color=1f4fd8;flow=off", look.encode())
         assertEquals(look, MapLook.parse(look.encode()))
         val tilted = MapLook(tilt = MapTilt.GENTLE, zoom = MapZoom.NEAR)
-        assertEquals("zoom=near;tilt=gentle", tilted.encode())
+        assertEquals("zoom=near;tilt=25", tilted.encode())
         assertEquals(tilted, MapLook.parse(tilted.encode()))
+        // Los grados personalizados se conservan y el preset más cercano se usa solo como compatibilidad.
+        val customAngle = MapLook(cameraAngle = 42)
+        val parsedAngle = MapLook.parse(customAngle.encode())
+        assertEquals(42, parsedAngle.cameraAngle)
+        assertEquals(MapTilt.MEDIUM, parsedAngle.tilt)
+        // También se siguen leyendo los valores con nombre guardados por versiones anteriores.
+        assertEquals(25, MapLook.parse("tilt=gentle").cameraAngle)
         // De fábrica: la paleta nueva, sin color y con la ruta animada.
         assertEquals(MapPalette.NIGHT, MapLook().colors(themeDark = true, interfaceColor = 0x7A3FE0))
         assertEquals(MapPalette.DAY, MapLook(style = MapStyle.LIGHT).colors(themeDark = true, interfaceColor = null))

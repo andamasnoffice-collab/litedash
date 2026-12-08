@@ -2,6 +2,7 @@ package com.irvingguerra.litedash
 
 import android.content.Context
 import android.content.Intent
+import android.location.Geocoder
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -129,6 +130,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+import java.util.Locale
 
 /**
  * Lo que se ve en grande sobre el tablero, a pantalla completa (la barra de apps se queda): crece desde su widget
@@ -338,6 +340,10 @@ fun TileContent(d: Dependencies, p: Tile, apps: List<App>, car: CarPackage?, rev
             } else Box(hero) { content(null) }
         }
         // Aunque sean grandes, sin biblioteca ni estaciones: eso vive en la pantalla Música (un toque la abre).
+        TileTypes.YOUTUBE -> YoutubeTile(
+            modifier = Modifier.fillMaxSize(),
+            moving = (d.bus.value(Signal.SPEED) ?: 0f) > 5f,
+        )
         TileTypes.MUSIC -> MusicTile(
             d.music, revision, Modifier.expandable(p, actions), artwork = p.flag(WidgetFlags.ART), skip = p.flag(WidgetFlags.SKIP),
             onOpen = remember(p.id) { { actions.onExpand(Expanded.MEDIA, p) } },
@@ -1171,6 +1177,50 @@ private fun Modifier.hiddenWhen(hidden: () -> Boolean) = drawWithContent { if (!
  */
 @Composable
 private fun Parked(d: Dependencies, onWake: () -> Unit) {
+    val context = LocalContext.current
+    // Keep GPS active while the parked screensaver is visible; release it when leaving this screen.
+    DisposableEffect(d.trip) {
+        d.trip.acquire()
+        onDispose { d.trip.release() }
+    }
+    val position = d.trip.position
+    // VehicleBus is observable state, so the displayed value refreshes with each new reading.
+    val speed = (d.bus.value(Signal.SPEED) ?: 0f).takeIf { it.isFinite() }?.coerceAtLeast(0f)?.roundToInt() ?: 0
+    var roadName by remember { mutableStateOf<String?>(null) }
+    var addressStatus by remember { mutableStateOf("Menunggu GPS") }
+    // Avoid reverse-geocoding every one-second GPS fix.
+    val geocodeLat = position?.latitude?.let { (it * 10_000).toInt() }
+    val geocodeLon = position?.longitude?.let { (it * 10_000).toInt() }
+    LaunchedEffect(geocodeLat, geocodeLon) {
+        val point = position
+        if (point == null) {
+            roadName = null
+            addressStatus = "Menunggu GPS"
+            return@LaunchedEffect
+        }
+        delay(900)
+        addressStatus = "Mencari nama jalan…"
+        roadName = if (Geocoder.isPresent()) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    Geocoder(context, Locale("id", "ID")).getFromLocation(point.latitude, point.longitude, 1)
+                        ?.firstOrNull()
+                        ?.let { address ->
+                            address.thoroughfare
+                                ?: address.subThoroughfare
+                                ?: address.featureName
+                                ?: address.subLocality
+                                ?: address.locality
+                                ?: address.subAdminArea
+                                ?: address.adminArea
+                                ?: address.getAddressLine(0)
+                        }
+                }.getOrNull()
+            }
+        } else null
+        addressStatus = if (roadName.isNullOrBlank()) "Nama jalan tidak tersedia" else roadName!!
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -1178,8 +1228,7 @@ private fun Parked(d: Dependencies, onWake: () -> Unit) {
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onWake),
         contentAlignment = Alignment.Center,
     ) {
-        // Sin imagen guardada, el reloj.
-        if (d.prefs.parkedView == ParkedView.IMAGE && parkedImageShown()) return@Box
+        // La vista de imagen no debe ocultar los datos del screensaver: siempre se dibujan reloj, clima, velocidad y calle.
         val clock = rememberClock()
         val hello = greeting(d.prefs.driverName)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1188,13 +1237,20 @@ private fun Parked(d: Dependencies, onWake: () -> Unit) {
                 BigTime(clock, Typography.clock.copy(fontSize = 120.sp))
                 Label(hello?.let { stringResource(R.string.two_parts, it, clock.date) } ?: clock.date, Typography.subtitle, LocalColors.current.textMuted, maxLines = 1)
                 Box(Modifier.padding(top = 12.dp)) { WeatherChip(d.weather) }
-                ParkedSong(d.music, Modifier.padding(top = 20.dp))
+                Label("Kecepatan  $speed km/jam", Typography.title, LocalColors.current.text, maxLines = 1)
+                Label(
+                    "Jalan  ${roadName ?: addressStatus}",
+                    Typography.body,
+                    LocalColors.current.textMuted,
+                    maxLines = 2,
+                )
+                ParkedSong(d.music, Modifier.padding(top = 16.dp))
             }
         }
     }
 }
 
-internal const val PARK_AFTER_MS = 5 * 60_000L
+internal const val PARK_AFTER_MS = 15 * 60_000L
 
 /** Lo que se asoma la barra oculta tras un toque en un hueco del inicio, y lo que tarda en aparecer o irse. */
 private const val BAR_PEEK_MS = 5_000L

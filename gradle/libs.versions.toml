@@ -2,7 +2,7 @@
 # Android y Java de todos los módulos (se leen en cada build.gradle.kts: subirlos aquí y en ningún otro lado).
 compileSdk = "37"
 targetSdk = "37"
-minSdk = "23"
+minSdk = "24"
 jvm = "17"
 agp = "9.5.0"
 kotlin = "2.4.21"
@@ -29,6 +29,7 @@ uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", versi
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitExt" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 json = { group = "org.json", name = "json", version.ref = "json" }
+sceneview = { group = "io.github.sceneview", name = "sceneview", version = "4.18.0" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

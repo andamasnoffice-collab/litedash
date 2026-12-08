@@ -147,18 +147,6 @@ class OdometerRepository(context: Context) {
         persistReading()
     }
 
-    /** Only for a verified total-odometer PID, never distance-since-MIL. */
-    fun setVerifiedObdOdometer(totalKm: Double) {
-        require(totalKm.isFinite() && totalKm >= 0.0) { "Odometer OBD tidak valid." }
-        if (!reading.initialized || totalKm < reading.totalKm) return
-        reading = reading.copy(
-            totalKm = totalKm,
-            source = OdometerSource.OBD,
-            updatedAt = System.currentTimeMillis(),
-        )
-        persistReading()
-    }
-
     /** Add a preset or user-defined service, including a custom description and kilometre interval. */
     fun addService(
         title: String,
@@ -289,7 +277,10 @@ class OdometerRepository(context: Context) {
                 )
             }
         }
-    }.getOrDefault(ServiceSchedule.defaults())
+    }.getOrDefault(ServiceSchedule.defaults()).let { stored ->
+        val defaults = ServiceSchedule.defaults()
+        stored + defaults.filter { candidate -> stored.none { it.id == candidate.id } }
+    }
 
     private fun JSONObject.optNullableDouble(key: String): Double? =
         if (isNull(key) || !has(key)) null else optDouble(key).takeIf { it.isFinite() }

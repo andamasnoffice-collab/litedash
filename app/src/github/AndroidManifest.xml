@@ -1,24 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!--
-        Solo la versión de GitHub: buscar y bajar versiones nuevas de LiteDash cuando
-        el usuario toca "Buscar actualizaciones", e instalarlas con su confirmación.
-    -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-
-    <application>
-        <receiver
-            android:name="com.irvingguerra.litedash.feature.updater.InstallReceiver"
-            android:exported="false" />
-        <!-- Respaldo: abrir el APK descargado con el instalador de siempre. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.updates"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/updates" />
-        </provider>
-    </application>
-</manifest>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

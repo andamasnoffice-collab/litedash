@@ -90,7 +90,6 @@ android {
         create("github") {
             dimension = "channel"
             buildConfigField("String", "CHANNEL", "\"github\"")
-            buildConfigField("String", "UPDATES_URL", "\"https://api.github.com/repos/IrvingGuerra/litedash/releases?per_page=20\"")
         }
     }
 
@@ -165,7 +164,6 @@ dependencies {
     implementation(project(":feature:player"))
     implementation(project(":feature:car"))
     // Play prohíbe actualizarse por fuera de la tienda: el actualizador solo viaja en la versión de GitHub.
-    "githubImplementation"(project(":feature:updater"))
     implementation(project(":feature:navigation"))
     implementation(project(":feature:map"))
     implementation(project(":core:vehicle"))

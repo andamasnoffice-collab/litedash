@@ -46,6 +46,7 @@ internal object PrefKeys {
     /** Cuánto se oscurece (o aclara) tu fondo de pantalla en el inicio (0–[MAX_WALLPAPER_DIM]). */
     const val WALLPAPER_DIM = "wallpaper_dim"
     const val CAR_MODEL = "car_model"
+    const val GLB_MAP_MODEL = "glb_map_model"
     const val DESIGN = "design"
     const val DESIGN_UNDO = "design_undo"
     const val DESIGN_WALLPAPER = "design_wallpaper"
@@ -508,6 +509,9 @@ class Preferences(context: Context) {
 
     /** Id del auto del catálogo que se muestra; null = el sedán genérico. */
     var carModel by string(PrefKeys.CAR_MODEL)
+
+    /** Mostrar el modelo GLB incluido en el marcador del mapa y la guía. */
+    var glbMapModel by bool(PrefKeys.GLB_MAP_MODEL, false)
 
     /** El último Diseño que se aplicó ([Design.id]); null = ninguno (quien ya tenía LiteDash antes de los Diseños). */
     var design by string(PrefKeys.DESIGN)

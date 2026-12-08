@@ -214,25 +214,26 @@ class VectorTiles(
                 val roofEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = palette.buildingEdge
                     style = Paint.Style.STROKE
-                    strokeWidth = 0.7f * density / scale
+                    strokeWidth = 0.8f * density / scale
+                }
+                val roofHighlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (palette.building == 0xFFD8D4CE.toInt()) 0xFFF7F4EE.toInt() else 0xFF8297AA.toInt()
+                    style = Paint.Style.STROKE
+                    strokeWidth = 0.55f * density / scale
                 }
                 for (building in t.buildings) {
-                    // 3 m por nivel aproximado; limita la altura visual para evitar edificios desproporcionados.
-                    val extrusionPx = (building.heightMeters / 9f * 2.2f * density * zoomFactor).coerceIn(2f, 22f)
-                    val dx = extrusionPx * 0.55f / scale
-                    val dy = extrusionPx * 0.85f / scale
+                    // Height follows tagged building levels; stronger extrusion makes roofs and facades readable
+                    // on a 1280x720 dashboard while retaining a strict cap for low-memory head units.
+                    val extrusionPx = (building.heightMeters / 9f * 3.6f * density * zoomFactor).coerceIn(2.5f, 34f)
+                    val dx = extrusionPx * 0.42f / scale
+                    val dy = extrusionPx * 0.78f / scale
                     if (!building.shape.touches(l - dx, tp - dy, r, b)) continue
                     val footprint = building.shape.toPath(path, close = true)
+                    // Two facade tones add directional light and make individual walls easier to distinguish.
                     drawBuildingSides(canvas, building.shape, dx, dy, side)
                     canvas.drawPath(footprint, roof)
                     canvas.drawPath(footprint, roofEdge)
-                    // Reflejo superior sutil: el techo se distingue de las fachadas.
-                    val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = if (palette.building == 0xFFD8D4CE.toInt()) 0xFFF1EEE8.toInt() else 0xFF60758A.toInt()
-                        style = Paint.Style.STROKE
-                        strokeWidth = 0.45f * density / scale
-                    }
-                    canvas.drawPath(footprint, highlight)
+                    canvas.drawPath(footprint, roofHighlight)
                 }
             }
         }
@@ -311,7 +312,7 @@ class VectorTiles(
      */
     private fun template(): String? {
         val now = System.currentTimeMillis()
-        val file = File(File(app.filesDir, folder), "tilejson")
+        val file = File(File(app.filesDir, folder), "tilejson_backup")
         synchronized(this) {
             if (!templateRead) {
                 templateRead = true
@@ -355,7 +356,8 @@ class VectorTiles(
         const val NAMES_KEPT = 48
         const val TEMPLATE_MS = 7 * 86_400_000L
         const val TEMPLATE_RETRY_MS = 10 * 60_000L
-        const val TILEJSON = "https://tiles.openfreemap.org/planet"
+        // OpenFreeMap documents this mirror for networks that block the primary /planet path.
+        const val TILEJSON = "https://tiles.openfreemap.org/backup_planet"
         /** Grosor de cada tipo de calle en el zoom 16 (dp), en el orden de [RoadTier]. */
         val ROAD_WIDTH = floatArrayOf(7f, 5.5f, 4.5f, 2.8f, 1.6f)
         /** A escala real, cada tipo de calle contra el ancho que se pide (tu auto): una normal es más ancha que el auto. */
@@ -435,11 +437,15 @@ private fun insideShapeRingSet(shape: Shape, x: Float, y: Float): Boolean {
     return inside
 }
 
-/** Dibuja las caras laterales como cuadriláteros entre cada arista y su desplazamiento vertical. */
+/** Dibuja fachadas extruidas con sombreado direccional según la orientación de cada pared. */
 private fun drawBuildingSides(canvas: Canvas, shape: Shape, dx: Float, dy: Float, paint: Paint) {
     val points = shape.points
     val parts = shape.parts
     val face = Path()
+    val base = paint.color
+    val red = base ushr 16 and 0xFF
+    val green = base ushr 8 and 0xFF
+    val blue = base and 0xFF
     for (part in parts.indices) {
         val start = parts[part]
         val end = if (part + 1 < parts.size) parts[part + 1] else points.size / 2
@@ -450,6 +456,13 @@ private fun drawBuildingSides(canvas: Canvas, shape: Shape, dx: Float, dy: Float
             val y1 = points[i * 2 + 1]
             val x2 = points[next * 2]
             val y2 = points[next * 2 + 1]
+            // Edges running mostly east-west receive the brighter facade; perpendicular walls stay darker.
+            val horizontal = kotlin.math.abs(x2 - x1) >= kotlin.math.abs(y2 - y1)
+            val shade = if (horizontal) 0.88f else 0.68f
+            paint.color = (base and 0xFF000000.toInt()) or
+                ((red * shade).toInt().coerceIn(0, 255) shl 16) or
+                ((green * shade).toInt().coerceIn(0, 255) shl 8) or
+                (blue * shade).toInt().coerceIn(0, 255)
             face.rewind()
             face.moveTo(x1, y1)
             face.lineTo(x2, y2)
@@ -459,6 +472,7 @@ private fun drawBuildingSides(canvas: Canvas, shape: Shape, dx: Float, dy: Float
             canvas.drawPath(face, paint)
         }
     }
+    paint.color = base
 }
 
 private fun Shape.toPath(path: Path, close: Boolean): Path {
