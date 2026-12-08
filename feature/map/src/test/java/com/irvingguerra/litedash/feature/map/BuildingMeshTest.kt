@@ -21,7 +21,7 @@ class BuildingMeshTest {
         assertEquals(mesh.positions.size, mesh.normals.size)
         // Two roof triangles, two ground triangles, and two triangles per wall.
         assertEquals(36, mesh.indices.size)
-        assertEquals(5f, mesh.positions.maxOf { it }, 0f)
+        assertEquals(5f, mesh.positions.maxOfIndexedXOrZ(), 0f)
         assertEquals(12f, mesh.positions.maxOfIndexedY(), 0f)
     }
 
@@ -33,9 +33,9 @@ class BuildingMeshTest {
         assertNull(extrudeBuilding(Building(triangle, 8f), 4096, 0f))
     }
 
-    private fun FloatArray.maxOfIndexedY(): Float {
+    private fun FloatArray.maxOfIndexedXOrZ(): Float {
         var max = Float.NEGATIVE_INFINITY
-        for (i in 1 until size step 3) max = maxOf(max, this[i])
+        for (i in indices) if (i % 3 != 1) max = maxOf(max, this[i])
         return max
     }
 }
