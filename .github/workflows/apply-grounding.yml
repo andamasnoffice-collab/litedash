@@ -1,0 +1,46 @@
+name: Apply 3D car grounding + validate
+
+on:
+  push:
+    branches:
+      - fix/3d-car-map-grounding
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply-grounding-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apply-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply Guide.kt 3D car grounding
+        run: bash scripts/apply-3d-car-grounding.sh
+
+      - name: Commit Guide.kt if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/java/com/irvingguerra/litedash/Guide.kt
+          if git diff --staged --quiet; then
+            echo "No Guide.kt changes to commit"
+          else
+            git commit -m "fix: apply Guide.kt 3D car grounding (STEEP tilt, road-scale GLB, bottom anchor)"
+            git push
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests and lint (no full APK)
+        run: ./gradlew test lint --console=plain
