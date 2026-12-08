@@ -375,8 +375,8 @@ private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, 
             // Anchor GLB at the same GPS focus used by MapCanvas. At the default car-view zoom,
             // the map uses its full 42-degree tilt and places the GPS point at 82% of the focus height.
             val anchorY = mapFocus?.let { it.top + it.height * 0.82f } ?: 0.82f
-            val modelWidth = carDp.dp
-            val modelHeight = modelWidth * 1.45f
+            val modelWidth = (carDp * 1.7f).dp
+            val modelHeight = modelWidth * 1.15f
             if (d.prefs.glbMapModel) Box(
                 Modifier.offset(
                     x = (maxWidth - modelWidth) / 2,
