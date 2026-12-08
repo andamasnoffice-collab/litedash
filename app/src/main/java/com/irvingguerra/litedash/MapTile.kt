@@ -511,8 +511,8 @@ private fun LiveMap(
             hideVehicleMarker = d.prefs.glbMapModel && glbReady,
         )
         if (d.prefs.glbMapModel) {
-            val modelWidth = markerWidthDp(minOf(maxWidth, maxHeight).value).dp
-            val modelHeight = modelWidth * 1.45f
+            val modelWidth = (markerWidthDp(minOf(maxWidth, maxHeight).value) * 1.7f).dp
+            val modelHeight = modelWidth * 1.15f
             val anchorY = if (guiding) 0.82f else 0.6f
             Box(
                 Modifier.offset(
