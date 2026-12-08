@@ -78,8 +78,8 @@ internal fun extrudeBuilding(
         for (t in triangles.indices step 3) {
             val a = triangles[t]; val b = triangles[t + 1]; val c = triangles[t + 2]
             // Roof faces up, ground faces down.
-            indices += roofBase + a; indices += roofBase + b; indices += roofBase + c
-            indices += base + c; indices += base + b; indices += base + a
+            indices += roofBase + a; indices += roofBase + c; indices += roofBase + b
+            indices += base + a; indices += base + b; indices += base + c
         }
         for (edge in ring.indices) {
             val next = (edge + 1) % ring.size
@@ -95,8 +95,8 @@ internal fun extrudeBuilding(
             vertex(originX + bx * metresPerExtentUnit, 0f, originZ + bz * metresPerExtentUnit, nx, 0f, nz)
             vertex(originX + bx * metresPerExtentUnit, height, originZ + bz * metresPerExtentUnit, nx, 0f, nz)
             vertex(originX + ax * metresPerExtentUnit, height, originZ + az * metresPerExtentUnit, nx, 0f, nz)
-            indices += wallBase; indices += wallBase + 1; indices += wallBase + 2
-            indices += wallBase; indices += wallBase + 2; indices += wallBase + 3
+            indices += wallBase; indices += wallBase + 2; indices += wallBase + 1
+            indices += wallBase; indices += wallBase + 3; indices += wallBase + 2
         }
     }
     if (indices.isEmpty()) return null
