@@ -94,6 +94,8 @@ import com.irvingguerra.litedash.feature.car.snapshot
 import com.irvingguerra.litedash.feature.car.snapshotTopView
 import com.irvingguerra.litedash.feature.dashboard.TileTypes
 import com.irvingguerra.litedash.feature.map.IndexState
+import com.irvingguerra.litedash.feature.map.GlbVehiclePreview
+import com.irvingguerra.litedash.feature.map.markerWidthDp
 import com.irvingguerra.litedash.feature.map.MapCamera
 import com.irvingguerra.litedash.feature.map.MapCanvas
 import com.irvingguerra.litedash.feature.map.MapLook
@@ -490,6 +492,7 @@ private fun LiveMap(
             .takeIf { it.size >= 4 }
     }
     val guiding = session != null
+    var glbReady by remember { mutableStateOf(false) }
     // Solo cambia al mover o centrar el mapa (no con cada movimiento del dedo).
     val centered by remember(camera) { derivedStateOf { camera.centered } }
     BoxWithConstraints(modifier) {
@@ -505,7 +508,25 @@ private fun LiveMap(
             trail = dailyTrail.takeIf { mapRoute == null },
             navigation = guiding, turnAhead = onRoute && session != null && turnAhead(session.route, guidance!!),
             marker = locationMarker,
+            hideVehicleMarker = d.prefs.glbMapModel && glbReady,
         )
+        if (d.prefs.glbMapModel) {
+            val modelWidth = markerWidthDp(minOf(maxWidth, maxHeight).value).dp
+            val modelHeight = modelWidth * 1.45f
+            val anchorY = if (guiding) 0.82f else 0.6f
+            Box(
+                Modifier.offset(
+                    x = (maxWidth - modelWidth) / 2,
+                    y = maxHeight * anchorY - modelHeight / 2,
+                ).size(modelWidth, modelHeight),
+            ) {
+                GlbVehiclePreview(
+                    modifier = Modifier.fillMaxSize(),
+                    transparent = true,
+                    onModelReady = { glbReady = it },
+                )
+            }
+        }
         // Con la tarjeta de un lugar abajo a la izquierda, lo de aquí estorba (al cerrarla vuelve a ti).
         if (!overlay) return@BoxWithConstraints
         // Nombre de calle en la parte superior central para que sea fácil de leer y no se mezcle con los créditos.
