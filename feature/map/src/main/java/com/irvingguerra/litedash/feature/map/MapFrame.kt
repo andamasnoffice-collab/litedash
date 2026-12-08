@@ -471,7 +471,7 @@ internal class MapFrame : ScreenPoint {
      */
     fun draw(
         scope: DrawScope, store: TileStore, accent: Color, marker: ImageBitmap? = null, focus: Rect? = null,
-        dark: Boolean = true, flow: Float = 0f,
+        dark: Boolean = true, flow: Float = 0f, hideVehicleMarker: Boolean = false,
     ) = with(scope) {
         drawIntoCanvas { canvas ->
             canvas.save()
@@ -516,7 +516,7 @@ internal class MapFrame : ScreenPoint {
         val within = focus?.let { Rect(it.left * size.width, it.top * size.height, it.right * size.width, it.bottom * size.height) }
         labelPaint?.let { paint -> drawIntoCanvas { drawLabels(it.nativeCanvas, layout.placed, paint, within) } }
         if (pinShown) drawPin(accent)
-        if (youShown) drawArrow(marker, focus)
+        if (youShown && !hideVehicleMarker) drawArrow(marker, focus)
     }
 
     /** Los tramos de [segments] de [width] px, con las puntas redondas (así se unen sin huecos en las vueltas). */
