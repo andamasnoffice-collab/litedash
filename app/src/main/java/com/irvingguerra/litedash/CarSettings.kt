@@ -123,6 +123,12 @@ internal fun CarSettings(d: Dependencies) {
             GlbVehiclePreview(Modifier.fillMaxSize())
         }
         Label("Model 3D minivan dari assets/models/minivan.glb", Typography.small, c.textMuted)
+        Button(
+            if (prefs.glbMapModel) "GLB aktif di peta" else "Gunakan model GLB di peta",
+            { prefs.glbMapModel = !prefs.glbMapModel },
+            primary = prefs.glbMapModel,
+        )
+        Label("Jika aktif, model GLB menggantikan ikon 2D pada peta dan tampilan navigasi.", Typography.small, c.textMuted)
     }
     if (tab == 0 && pkg != null) {
         SettingsCard("${pkg.make} ${pkg.name} ${entry?.years ?: pkg.year}") {
