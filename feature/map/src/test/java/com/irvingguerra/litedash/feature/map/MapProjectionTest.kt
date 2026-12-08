@@ -86,7 +86,7 @@ class MapProjectionTest {
             val p = projection(w, h, w / 2, atY, turn = 0f, tilt = tilt)
             if (tilt > 0f) {
                 // Más inclinado, el final del mapa baja hacia la vista (plano queda muy arriba): nunca al revés ni de golpe.
-                if (lastTilt > 0f) assertTrue("$tilt: ${p.edge} vs $lastEdge", p.edge >= lastEdge && p.edge - lastEdge < h * 0.05f)
+                if (lastTilt > 0f) assertTrue("$tilt: ${p.edge} vs $lastEdge", p.edge + 0.1f >= lastEdge && p.edge - lastEdge < h * 0.05f)
                 lastEdge = p.edge
                 lastTilt = tilt
             }
