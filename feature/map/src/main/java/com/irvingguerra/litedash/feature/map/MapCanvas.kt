@@ -546,6 +546,8 @@ fun MapCanvas(
     interactive: Boolean = true,
     /** Tu auto en vez de la flecha (null = la flecha). */
     marker: ImageBitmap? = null,
+    /** Oculta el marcador 2D cuando una capa 3D ya representa el vehículo. */
+    hideVehicleMarker: Boolean = false,
     /** Un lugar marcado con un pin (latitud, longitud), p. ej. el que buscaste; null = ninguno. */
     pin: Pair<Double, Double>? = null,
     /** Dejar presionado un punto del mapa: su latitud y longitud (null = nada). */
@@ -806,7 +808,7 @@ fun MapCanvas(
                     )
                 }
                 // Leer el avance aquí solo vuelve a pintar (no rehace el cuadro).
-                onDrawBehind { frame.draw(this, store, accent, marker, focus, dark, flow.floatValue) }
+                onDrawBehind { frame.draw(this, store, accent, marker, focus, dark, flow.floatValue, hideVehicleMarker) }
             },
         )
         val credits = if (short) store.source.attributionShort else store.source.attribution
