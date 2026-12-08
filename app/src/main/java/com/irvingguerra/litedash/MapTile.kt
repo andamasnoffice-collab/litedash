@@ -511,9 +511,9 @@ private fun LiveMap(
             // The GLB is a screen-anchored vehicle, so only hide the map-space marker while
             // the camera is centered. When the user pans or inspects a place, restore the
             // correctly projected 2D marker instead of leaving the GLB floating at screen center.
-            hideVehicleMarker = d.prefs.glbMapModel && glbReady && centered,
+            hideVehicleMarker = d.prefs.glbMapModel && glbReady && centered && !camera.showingPlace,
         )
-        if (d.prefs.glbMapModel && centered) {
+        if (d.prefs.glbMapModel && centered && !camera.showingPlace) {
             // Keep the 3D model close to the established 2D marker footprint; the old 1.7x
             // multiplier made it obscure nearby streets and route details.
             val modelWidth = (markerWidthDp(minOf(maxWidth, maxHeight).value) * 1.15f).dp
