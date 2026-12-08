@@ -368,7 +368,7 @@ private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, 
             MapCanvas(
                 store, if (onRoute) s.lat else position.latitude, if (onRoute) s.lon else position.longitude,
                 youBearing(d, session, s), kmh, look, Modifier.fillMaxSize(), camera,
-                navigating = true, interactive = false, marker = marker, hideVehicleMarker = glbReady, active = active,
+                navigating = true, interactive = false, marker = marker, hideVehicleMarker = d.prefs.glbMapModel && glbReady, active = active,
                 route = session.route.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, routeWidth = carDp.dp,
                 focus = mapFocus,
             )
@@ -377,7 +377,7 @@ private fun CarView(d: Dependencies, session: DriveSession, modifier: Modifier, 
             val anchorY = mapFocus?.let { it.top + it.height * 0.82f } ?: 0.82f
             val modelWidth = carDp.dp
             val modelHeight = modelWidth * 1.45f
-            Box(
+            if (d.prefs.glbMapModel) Box(
                 Modifier.offset(
                     x = (maxWidth - modelWidth) / 2,
                     y = maxHeight * anchorY - modelHeight / 2,
